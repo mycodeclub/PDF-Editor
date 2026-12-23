@@ -1,0 +1,61 @@
+<ol>
+  @for (p of store.pages(); track p.id; let i = $index) {
+    <li
+      [class.on]="p.id === store.currentPage()"
+      [class.lift]="dragging() === i"
+      [class.target]="target() === i && dragging() !== i"
+      draggable="true"
+      (dragstart)="start($event, i)"
+      (dragover)="over($event, i)"
+      (drop)="drop($event, i)"
+      (dragend)="end()"
+    >
+      <button
+        type="button"
+        class="thumb"
+        [style.height.px]="height(p)"
+        (click)="goTo.emit(p.id)"
+        [attr.aria-label]="'Go to page ' + (i + 1)"
+        [attr.aria-current]="p.id === store.currentPage() ? 'page' : null"
+      >
+        <app-pdf-canvas [page]="p" [width]="width" />
+      </button>
+      <span class="num">{{ i + 1 }}</span>
+    </li>
+  }
+</ol>
+<div class="tools" role="toolbar" aria-label="Current page">
+  <button
+    type="button"
+    class="tool"
+    (click)="store.move(index(), index() - 1)"
+    [disabled]="index() < 1"
+    title="Move page up"
+    aria-label="Move page up"
+  >
+    <app-icon name="up" />
+  </button>
+  <button
+    type="button"
+    class="tool"
+    (click)="store.move(index(), index() + 1)"
+    [disabled]="index() === store.pages().length - 1"
+    title="Move page down"
+    aria-label="Move page down"
+  >
+    <app-icon name="down" />
+  </button>
+  <button type="button" class="tool" (click)="store.rotate(store.currentPage())" title="Rotate page" aria-label="Rotate page">
+    <app-icon name="rotate" />
+  </button>
+  <button type="button" class="tool" (click)="store.duplicate(store.currentPage())" title="Copy page" aria-label="Copy page">
+    <app-icon name="copy" />
+  </button>
+  <button type="button" class="tool" (click)="store.removePage(store.currentPage())" title="Delete page" aria-label="Delete page">
+    <app-icon name="trash" />
+  </button>
+</div>
+<div class="add">
+  <button type="button" class="btn small" (click)="store.addBlank(index() + 1)">Add blank page</button>
+  <button type="button" class="btn small" (click)="insertPdf.emit(index() + 1)">Insert a PDF</button>
+</div>

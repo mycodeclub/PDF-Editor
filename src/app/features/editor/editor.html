@@ -1,0 +1,54 @@
+<header>
+  <a class="brand" routerLink="/" [attr.aria-label]="brand.product + ' home'">{{ brand.product }}</a>
+  <span class="file" [title]="store.fileName()">{{ store.fileName() }}</span>
+  <div class="group" role="toolbar" aria-label="Edit">
+    <button type="button" class="tool only-small" (click)="railOpen.set(!railOpen())" [attr.aria-expanded]="railOpen()" aria-label="Pages">
+      <app-icon name="pages" />
+    </button>
+    <button type="button" class="tool" (click)="store.undo()" [disabled]="!store.canUndo()" title="Undo" aria-label="Undo">
+      <app-icon name="undo" />
+    </button>
+    <button type="button" class="tool" (click)="store.redo()" [disabled]="!store.canRedo()" title="Redo" aria-label="Redo">
+      <app-icon name="redo" />
+    </button>
+    <button type="button" class="tool wide" (click)="store.addText(store.currentPage())" aria-label="Add text">
+      <app-icon name="text" /><span>Add text</span>
+    </button>
+    <button type="button" class="tool wide" (click)="pictures.click()" aria-label="Add image">
+      <app-icon name="image" /><span>Add image</span>
+    </button>
+  </div>
+  <button type="button" class="btn primary save" (click)="store.save()" [disabled]="!!store.busy()">
+    <app-icon name="save" /> <span>Save PDF</span>
+  </button>
+</header>
+
+<div class="body">
+  <app-page-rail [class.open]="railOpen()" (goTo)="goTo($event)" (insertPdf)="chooseInsert($event, docs)" />
+  <!-- Clicking empty space clears the selection; Escape does the same from the keyboard. -->
+  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+  <main
+    #stage
+    #drop="dropFiles"
+    (appDropFiles)="dropped($event)"
+    appDropFiles
+    (scroll)="track()"
+    (click)="store.select(null)"
+    [class.dropping]="drop.active()"
+  >
+    @for (p of store.pages(); track p.id; let i = $index) {
+      <app-page-view [page]="p" [number]="i + 1" [width]="widths().get(p.id)!" [attr.data-id]="p.id" />
+    }
+  </main>
+  <div class="zoom" role="toolbar" aria-label="Zoom">
+    <button type="button" class="tool" (click)="zoomBy(1 / 1.25)" aria-label="Zoom out"><app-icon name="minus" /></button>
+    <button type="button" class="tool pct" (click)="zoom.set(1)" aria-label="Reset zoom">{{ (zoom() * 100).toFixed(0) }}%</button>
+    <button type="button" class="tool" (click)="zoomBy(1.25)" aria-label="Zoom in"><app-icon name="plus" /></button>
+  </div>
+  @if (store.selection()) {
+    <app-inspector />
+  }
+</div>
+
+<input #pictures type="file" accept="image/*" multiple hidden (change)="picked(pictures)" />
+<input #docs type="file" accept="application/pdf,.pdf" multiple hidden (change)="picked(docs)" />

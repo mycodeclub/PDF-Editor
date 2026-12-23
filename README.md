@@ -1,0 +1,70 @@
+# Sahay PDF
+
+A free, open source PDF editor that runs entirely in the browser. By Ankit Sahay.
+
+**Use it now: https://mycodeclub.github.io/PDF-Editor/**
+
+Edit text in its own font, add images, and add, delete, copy, rotate or reorder pages. Files are opened, edited and saved on your own device. There is no server, no upload, no account and no advertising.
+
+## Run it
+
+Needs Node 22.22.3 or newer (or 24.15+).
+
+```
+npm install
+npm start          # http://localhost:4200
+npm test           # Jasmine tests, in Chrome
+npm run lint
+npm run build      # static site in dist/pdf-editor/browser
+npm run test:fidelity   # edits every line of each PDF in test/pdfs and compares pixels
+```
+
+Put your own PDFs in `test/pdfs` to include them in the fidelity check.
+
+## Structure
+
+| Folder | What it does |
+|---|---|
+| `src/app/core/brand.ts` | Product name, author and links. Change the name here, in `src/index.html` and in `public/manifest.webmanifest`. |
+| `src/app/core/engine` | PDF work. Plain TypeScript with no Angular in it. |
+| `src/app/core/document.store.ts` | The open document and every action on it (facade over the engine). |
+| `src/app/core/history.ts` | Undo and redo, using immutable snapshots. |
+| `src/app/features` | Screens: `landing` and `editor`. |
+| `src/app/shared` | Small reusable components. |
+
+## How an edit keeps the page intact
+
+1. The original bytes are never changed. Edits are stored as data (`model.ts`) and applied to a fresh copy each time.
+2. On saving, only the edited text operators are removed from the page (`content-stream.ts`). The rest of its drawing instructions are kept byte for byte.
+3. The new letters are added with the PDF's own font. Letters that did not change go back to their exact original positions.
+4. The finished file is opened again and compared with the preview, pixel by pixel.
+
+## Known limits
+
+- Text is edited line by line. Paragraphs do not rewrap.
+- Embedded fonts often hold only the letters already used. Missing letters use the closest Liberation font.
+- Hindi, Arabic and similar scripts, scanned pages, and text inside grouped graphics cannot be edited.
+- Pictures already in the PDF can be deleted but not moved.
+- Saving a changed copy invalidates a digital signature.
+
+## Publish
+
+**GitHub Pages (this repository).** Every push to `main` runs `.github/workflows/publish.yml`. It lints, tests and builds the app, then puts the result on the `gh-pages` branch. Nothing is published if a check fails.
+
+One-time setup: in the repository, open **Settings > Pages**, set **Source** to **Deploy from a branch**, then choose `gh-pages` and `/ (root)`.
+
+If you fork or rename the repository, change `/PDF-Editor/` in the `build:pages` script in `package.json` to `/<your repository name>/`.
+
+**Any other static host.** Run `npm run build` and upload `dist/pdf-editor/browser`. Serve it over HTTPS and send unknown paths to `index.html`. If the site is not at the root of its domain, build with `npx ng build --base-href /your-path/`.
+
+## Contributing
+
+Issues and pull requests are welcome. Please run `npm run lint`, `npm run test:ci` and `npm run test:fidelity` first. Do not attach private PDFs to an issue.
+
+## Licence
+
+The code is released under the [MIT Licence](LICENSE). It is free to use, change and share.
+
+It includes these projects under their own licences:
+
+PDFium (Apache 2.0) through `@embedpdf/pdfium` (MIT), `@cantoo/pdf-lib` (MIT), Liberation fonts (see `public/fonts/LICENSE.txt`), Schibsted Grotesk (SIL OFL).

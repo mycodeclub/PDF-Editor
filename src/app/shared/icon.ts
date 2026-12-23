@@ -1,0 +1,46 @@
+import { Component, computed, input } from '@angular/core';
+
+const PATHS = {
+  undo: 'M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3',
+  redo: 'm15 7 5 5-5 5M20 12H9a5 5 0 0 0 0 10h3',
+  text: 'M5 6V4h14v2M12 4v16M9 20h6',
+  image: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.01',
+  save: 'M12 4v11m-5-5 5 5 5-5M5 20h14',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  rotate: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',
+  copy: 'M8 8h12v12H8zM16 8V4H4v12h4',
+  plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
+  pages: 'M6 3h9l4 4v14H6zM15 3v4h4',
+  up: 'm6 15 6-6 6 6',
+  down: 'm6 9 6 6 6-6',
+  check: 'm5 13 4 4L19 7',
+  close: 'M6 6l12 12M18 6 6 18',
+  reset: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5',
+  left: 'M4 5v14M8 9h12M8 15h7',
+  center: 'M12 4v3M12 17v3M5 9h14M8 15h8',
+  right: 'M20 5v14M4 9h12M9 15h7',
+} as const;
+export type IconName = keyof typeof PATHS;
+
+@Component({
+  selector: 'app-icon',
+  template: `<svg
+    viewBox="0 0 24 24"
+    width="20"
+    height="20"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path [attr.d]="path()" />
+  </svg>`,
+  styles: ':host{display:inline-flex}',
+})
+export class Icon {
+  readonly name = input.required<IconName>();
+  protected readonly path = computed(() => PATHS[this.name()]);
+}

@@ -1,0 +1,6 @@
+/dist
+/coverage
+/.angular/cache
+node_modules
+.vscode/*
+.DS_Store

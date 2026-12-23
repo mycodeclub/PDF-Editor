@@ -1,0 +1,87 @@
+@if (look(); as v) {
+  <label class="sr" for="content">Text</label>
+  <textarea
+    #field
+    id="content"
+    [rows]="item() ? 2 : 1"
+    [value]="v.text"
+    (input)="setText(field.value)"
+    (keydown)="keys($event)"
+    spellcheck="true"
+  ></textarea>
+  <div class="row">
+    <select aria-label="Font" [value]="v.family" (change)="setFamily($any($event.target).value)">
+      @if (line()) {
+        <option value="" [selected]="v.family === ''">Original font</option>
+      }
+      <option value="sans" [selected]="v.family === 'sans'">Sans (Arial-like)</option>
+      <option value="serif" [selected]="v.family === 'serif'">Serif (Times-like)</option>
+      <option value="mono" [selected]="v.family === 'mono'">Mono (Courier-like)</option>
+    </select>
+    <input
+      type="number"
+      class="size"
+      aria-label="Size in points"
+      min="2"
+      max="400"
+      step="0.5"
+      [value]="v.size"
+      (change)="setSize($any($event.target).value)"
+    />
+    <button type="button" class="tool" [attr.aria-pressed]="v.bold" (click)="style({ bold: !v.bold })" title="Bold" aria-label="Bold">
+      <b>B</b>
+    </button>
+    <button
+      type="button"
+      class="tool"
+      [attr.aria-pressed]="v.italic"
+      (click)="style({ italic: !v.italic })"
+      title="Italic"
+      aria-label="Italic"
+    >
+      <i>I</i>
+    </button>
+    <input type="color" aria-label="Text colour" title="Text colour" [value]="v.color" (input)="setColor($any($event.target).value)" />
+    @if (line(); as l) {
+      <span class="gap"></span>
+      @for (a of anchors; track a.id) {
+        <button
+          type="button"
+          class="tool"
+          [attr.aria-pressed]="l.anchor === a.id"
+          (click)="editLine({ anchor: a.id })"
+          [title]="a.label"
+          [attr.aria-label]="a.label"
+        >
+          <app-icon [name]="a.icon" />
+        </button>
+      }
+      <label class="fit"
+        ><input type="checkbox" [checked]="l.fit" (change)="editLine({ fit: $any($event.target).checked })" /> Fit original width</label
+      >
+    }
+    <div class="end">
+      @if (line()?.edit) {
+        <button type="button" class="tool" (click)="restore()" title="Restore original" aria-label="Restore original">
+          <app-icon name="reset" />
+        </button>
+      }
+      <button type="button" class="tool" (click)="store.removeSelected()" title="Delete" aria-label="Delete">
+        <app-icon name="trash" />
+      </button>
+      <button type="button" class="btn primary small" (click)="store.select(null)">Done</button>
+    </div>
+  </div>
+  @if (missing()) {
+    <p class="hint">
+      The original font doesn’t include <b>{{ missing() }}</b>, so the closest match is used for those letters.
+    </p>
+  }
+} @else {
+  <div class="row">
+    <span>{{ store.selection()?.kind === 'image' ? 'Drag to move. Pull the corner to resize.' : 'Picture in the original PDF' }}</span>
+    <span class="push"></span>
+    <button type="button" class="btn small" (click)="store.removeSelected()">Delete picture</button>
+    <button type="button" class="btn primary small" (click)="store.select(null)">Done</button>
+  </div>
+}

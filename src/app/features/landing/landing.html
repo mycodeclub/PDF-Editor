@@ -1,0 +1,75 @@
+<div class="page" #drop="dropFiles" (appDropFiles)="dropped($event)" appDropFiles [class.dropping]="drop.active()">
+  <header>
+    <span class="brand">{{ brand.product }}</span>
+    <span class="by">by {{ brand.author }}</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <h1>Edit the PDF. Keep the page.</h1>
+        <p class="lead">
+          Change words, images and pages right in your browser. Everything you don’t touch stays exactly where it was, and your file never
+          leaves your device.
+        </p>
+        <div class="cta">
+          <button type="button" class="btn primary big" (click)="file.click()">Open a PDF</button>
+          <button type="button" class="btn big" (click)="sample()">Try a sample</button>
+        </div>
+        <p class="note">
+          You can also drop a PDF anywhere on this page.
+          @if (store.isOpen()) {
+            <button type="button" class="link" (click)="resume()">Go back to {{ store.fileName() }}</button>
+          }
+        </p>
+      </div>
+      <figure aria-label="Example: one line of a letter is corrected while the lines around it stay still">
+        <p>Dear Ms. Rao,</p>
+        <p>We are pleased to confirm your visit on</p>
+        <p class="fix"><s>Tuesday, 12 January</s><ins>Thursday, 14 January</ins></p>
+        <p>at our main office. Please bring a copy</p>
+        <p>of this letter with you.</p>
+      </figure>
+    </section>
+
+    <section class="facts">
+      <div>
+        <h2>Edit text in its own font</h2>
+        <p>
+          Click a line and type. Letters you leave alone keep their font, spacing and position. Change the size, colour, bold or italic when
+          you want to.
+        </p>
+      </div>
+      <div>
+        <h2>Drop in images</h2>
+        <p>Drag a logo, stamp or signature onto a page, then move and resize it.</p>
+      </div>
+      <div>
+        <h2>Rearrange pages</h2>
+        <p>Add, delete, copy, rotate and reorder pages, or insert another PDF.</p>
+      </div>
+      <div>
+        <h2>Check before you send</h2>
+        <p>When you save, each edited page is compared pixel by pixel with what you saw on screen.</p>
+      </div>
+    </section>
+
+    <section class="private">
+      <h2>No upload, because there is no server</h2>
+      <p>
+        The editor runs on your own laptop or phone. The site only sends you the app itself, and its security settings block the page from
+        sending data to other websites. After your first visit it can work without internet too.
+      </p>
+      <p>There are no adverts and no accounts.</p>
+    </section>
+
+    <section class="maker">
+      <h2>Made by {{ brand.author }}</h2>
+      <p>{{ brand.role }}. {{ brand.about }}</p>
+      @for (l of brand.links; track l.url) {
+        <a [href]="l.url" rel="noopener">{{ l.label }}</a>
+      }
+    </section>
+  </main>
+</div>
+<input #file type="file" accept="application/pdf,.pdf" hidden (change)="picked(file)" />

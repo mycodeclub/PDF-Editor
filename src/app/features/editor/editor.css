@@ -1,0 +1,124 @@
+:host {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  background: var(--desk);
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  font-weight: 750;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.file {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--soft);
+}
+.group {
+  display: flex;
+  gap: 2px;
+}
+.only-small {
+  display: none;
+}
+.body {
+  position: relative;
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  min-height: 0;
+}
+app-page-rail {
+  border-right: 1px solid var(--line);
+}
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: safe center;
+  gap: 28px;
+  overflow: auto;
+  padding: 32px 12px 220px;
+  scroll-padding-top: 24px;
+}
+main.dropping {
+  outline: 3px dashed var(--mark);
+  outline-offset: -12px;
+}
+.zoom {
+  position: absolute;
+  right: 20px;
+  top: 16px;
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+.pct {
+  width: 56px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+app-inspector {
+  position: absolute;
+  left: calc(216px + (100% - 216px) / 2);
+  bottom: 20px;
+  width: min(920px, calc(100% - 216px - 32px));
+  transform: translateX(-50%);
+}
+@media (max-width: 760px) {
+  header {
+    gap: 4px;
+    padding: 6px 8px;
+  }
+  .brand,
+  .file,
+  .wide span,
+  .save span {
+    display: none;
+  }
+  .group {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .only-small {
+    display: inline-flex;
+  }
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  app-page-rail {
+    display: none;
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 2;
+    width: 216px;
+    box-shadow: 0 0 40px #14213d40;
+  }
+  app-page-rail.open {
+    display: flex;
+  }
+  .zoom {
+    right: 10px;
+    top: 10px;
+  }
+  app-inspector {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    transform: none;
+  }
+}

@@ -1,0 +1,31 @@
+<app-pdf-canvas [page]="page()" [width]="width()" />
+@for (h of handles(); track h.key) {
+  <button
+    type="button"
+    class="handle"
+    [class]="h.kind"
+    [class.on]="isSelected(h)"
+    [class.edited]="h.edited"
+    [class.locked]="h.locked"
+    [style.width.px]="h.w"
+    [style.height.px]="h.h"
+    [style.transform]="h.css"
+    [attr.aria-label]="(h.movable ? 'Move or edit: ' : h.kind === 'photo' ? 'Select: ' : 'Edit text: ') + h.label"
+    [attr.aria-pressed]="isSelected(h)"
+    (click)="pick(h); $event.stopPropagation()"
+    (keydown)="nudge($event, h)"
+    (pointerdown)="press($event, h, 'move')"
+    (pointermove)="dragTo($event)"
+    (pointerup)="release()"
+    (pointercancel)="release()"
+  >
+    @if (h.movable && isSelected(h)) {
+      <span
+        class="grip"
+        (pointerdown)="press($event, h, 'resize')"
+        (pointermove)="dragTo($event); $event.stopPropagation()"
+        (pointerup)="release()"
+      ></span>
+    }
+  </button>
+}

@@ -1,0 +1,93 @@
+:root {
+  --ink: #14213d;
+  --soft: #566078;
+  --mark: #d0321a;
+  --desk: #e6e9ee;
+  --panel: #f3f5f8;
+  --line: #d9dee6;
+  --line-strong: #b9c1ce;
+  color-scheme: light;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--panel);
+  color: var(--ink);
+  font:
+    16px/1.4 'Schibsted Grotesk Variable',
+    system-ui,
+    sans-serif;
+}
+:focus-visible {
+  outline: 2px solid var(--mark);
+  outline-offset: 2px;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.btn:hover {
+  border-color: var(--ink);
+}
+.btn.primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.btn.primary:hover {
+  background: #22345c;
+}
+.btn.small {
+  font-size: 15px;
+  padding: 0 12px;
+}
+.btn.big {
+  min-height: 54px;
+  padding: 0 26px;
+  font-size: 18px;
+}
+.tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tool:hover {
+  background: #e9edf3;
+}
+.tool[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+:disabled {
+  opacity: 0.35;
+  cursor: default;
+  pointer-events: none;
+}

@@ -1,0 +1,62 @@
+:host {
+  position: relative;
+  display: block;
+  flex: none;
+  background: #fff;
+  box-shadow:
+    0 1px 2px #14213d24,
+    0 8px 28px #14213d14;
+  overflow: hidden;
+}
+.handle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  transform-origin: 0 0;
+  cursor: text;
+}
+.handle.photo {
+  cursor: pointer;
+}
+.handle.text,
+.handle.image {
+  cursor: move;
+  touch-action: none;
+}
+.handle.locked {
+  cursor: help;
+}
+@media (hover: hover) {
+  .handle:hover {
+    background: #d9381e14;
+    box-shadow: 0 0 0 1px #d9381e80;
+  }
+  .handle.photo:hover {
+    background: none;
+  }
+}
+.handle.edited {
+  box-shadow: 0 -1.5px 0 #d9381e;
+}
+.handle.on,
+.handle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--mark);
+}
+/* The page's y axis points up, so the box's "top" is the lower edge on screen. */
+.grip {
+  position: absolute;
+  right: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--mark);
+  cursor: nwse-resize;
+  touch-action: none;
+}
