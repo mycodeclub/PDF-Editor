@@ -1,0 +1,81 @@
+<div class="controls">
+  <fieldset [disabled]="state() !== 'ready'">
+    <legend>What to change</legend>
+    <div class="picks">
+      @for (e of examples(); track e.label; let i = $index) {
+        <button type="button" class="tool" [attr.aria-pressed]="chosen() === i" (click)="chosen.set(i)">{{ e.label }}</button>
+      }
+    </div>
+    <label for="demo-text">Type something new</label>
+    <textarea
+      #text
+      id="demo-text"
+      rows="3"
+      [value]="current().text"
+      (input)="change({ text: text.value.replaceAll('\n', ' ') })"
+    ></textarea>
+    <div class="picks">
+      <button type="button" class="tool" [attr.aria-pressed]="current().bold" (click)="change({ bold: !current().bold })">
+        <b>Bold</b>
+      </button>
+      <button type="button" class="tool" [attr.aria-pressed]="current().red" (click)="change({ red: !current().red })">Red</button>
+      <button type="button" class="tool" [attr.aria-pressed]="stamped()" (click)="stamped.set(!stamped())">Add a stamp</button>
+    </div>
+    <label class="check"
+      ><input type="checkbox" [checked]="showMarks()" (change)="showMarks.set(!showMarks())" /> Colour the pixels that changed</label
+    >
+    <button type="button" class="btn small" (click)="reset()" [disabled]="!touched()">Start again</button>
+  </fieldset>
+</div>
+
+<figure class="sheet" [style.aspect-ratio]="shape" (pointermove)="point($event)" (pointerleave)="probe.set(null)">
+  <canvas #page role="img" aria-label="Sample letter, showing your changes"></canvas>
+  <canvas #marks aria-hidden="true"></canvas>
+  @if (probed(); as p) {
+    <i class="hair" [style.top.%]="p.at"></i>
+  }
+  @if (state() === 'loading') {
+    <p class="wait" role="status">Starting the editor on your device…</p>
+  }
+  @if (state() === 'failed') {
+    <p class="wait" role="status">The live example couldn’t start here. You can still open a PDF.</p>
+  }
+</figure>
+
+<figure class="graph" (pointermove)="point($event)" (pointerleave)="probe.set(null)">
+  <figcaption>How much of each row changed</figcaption>
+  <div class="plot">
+    <svg
+      [attr.viewBox]="'0 0 100 ' + strips"
+      preserveAspectRatio="none"
+      role="img"
+      [attr.aria-label]="
+        'Graph from the top of the page to the bottom. ' +
+        (diff()?.changed ?? 0) +
+        ' pixels changed, ' +
+        (diff()?.outside ?? 0) +
+        ' of them outside the edit.'
+      "
+    >
+      <path [attr.d]="area()" />
+    </svg>
+    @if (probed(); as p) {
+      <i class="hair" [style.top.%]="p.at"></i>
+      <span class="tip" [style.top.%]="p.at">{{ p.value === 0 ? 'No change' : p.value.toFixed(1) + '% changed' }}</span>
+    }
+  </div>
+  <div class="axis" aria-hidden="true">
+    <span>0%</span><span>{{ top() }}%</span>
+  </div>
+</figure>
+
+<dl aria-live="polite">
+  <div>
+    <dt>Pixels your edit changed</dt>
+    <dd>{{ (diff()?.changed ?? 0).toLocaleString() }}</dd>
+  </div>
+  <div>
+    <dt>Pixels changed anywhere else on the page</dt>
+    <dd>{{ (diff()?.outside ?? 0).toLocaleString() }}</dd>
+  </div>
+</dl>

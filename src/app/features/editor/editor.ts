@@ -1,6 +1,6 @@
 import { Component, DestroyRef, ElementRef, afterNextRender, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { BRAND } from '../../core/brand';
+import { PRODUCT } from '../../core/product';
 import { DocumentStore } from '../../core/document.store';
 import { isImage, isPdf } from '../../core/files';
 import { DropFiles, type Dropped } from '../../shared/drop-files';
@@ -18,7 +18,7 @@ import { PageView } from './page-view';
 })
 export class Editor {
   protected readonly store = inject(DocumentStore);
-  protected readonly brand = BRAND;
+  protected readonly product = PRODUCT;
   protected readonly railOpen = signal(false);
   protected readonly zoom = signal(1);
   private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
@@ -106,6 +106,9 @@ export class Editor {
     if (mod && key === 's') {
       e.preventDefault();
       void this.store.save();
+    } else if (mod && key === 'p') {
+      e.preventDefault();
+      void this.store.print();
     } else if (typing) return;
     else if (mod && key === 'z') {
       e.preventDefault();

@@ -1,10 +1,10 @@
-# Sahay PDF
+# PDF Editor
 
-A free, open source PDF editor that runs entirely in the browser. By Ankit Sahay.
+A free, open source PDF editor that runs entirely in the browser.
 
 **Use it now: https://mycodeclub.github.io/PDF-Editor/**
 
-Edit text in its own font, add images, and add, delete, copy, rotate or reorder pages. Files are opened, edited and saved on your own device. There is no server, no upload, no account and no advertising.
+Edit text in its own font, add images, and add, delete, copy, rotate or reorder pages, then save or print. Files are opened, edited and saved on your own device. There is no server, no upload, no account and no advertising.
 
 ## Run it
 
@@ -25,7 +25,7 @@ Put your own PDFs in `test/pdfs` to include them in the fidelity check.
 
 | Folder | What it does |
 |---|---|
-| `src/app/core/brand.ts` | Product name, author and links. Change the name here, in `src/index.html` and in `public/manifest.webmanifest`. |
+| `src/app/core/product.ts` | Product name, source link and creator credit. Change the name here, in `src/index.html` and in `public/manifest.webmanifest`. |
 | `src/app/core/engine` | PDF work. Plain TypeScript with no Angular in it. |
 | `src/app/core/document.store.ts` | The open document and every action on it (facade over the engine). |
 | `src/app/core/history.ts` | Undo and redo, using immutable snapshots. |
@@ -68,3 +68,5 @@ The code is released under the [MIT Licence](LICENSE). It is free to use, change
 It includes these projects under their own licences:
 
 PDFium (Apache 2.0) through `@embedpdf/pdfium` (MIT), `@cantoo/pdf-lib` (MIT), Liberation fonts (see `public/fonts/LICENSE.txt`), Schibsted Grotesk (SIL OFL).
+
+Created by Ankit Sahay.

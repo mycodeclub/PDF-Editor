@@ -1,9 +1,10 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import type { PdfEngine } from './engine/engine';
 import { PasswordNeeded, inv, mul, placeImage, uid, type ImageItem, type LineEdit, type PageState, type TextItem } from './engine/model';
-import { download, readBytes, readImage } from './files';
+import { download, readBytes, readImage, toJpeg } from './files';
 import { History } from './history';
 import { PdfService } from './pdf.service';
+import { PrintService, type PrintSheet } from './print.service';
 
 export type Selection = { kind: 'line' | 'photo'; page: string; id: number } | { kind: 'text' | 'image'; page: string; id: string };
 export interface Notice {
@@ -21,6 +22,7 @@ export interface PasswordRequest {
 @Injectable({ providedIn: 'root' })
 export class DocumentStore {
   private readonly pdf = inject(PdfService);
+  private readonly printer = inject(PrintService);
   private readonly history = new History<PageState[]>([]);
   private mainSrc = '';
   private saved: PageState[] | null = null;
@@ -103,6 +105,20 @@ export class DocumentStore {
               ? `Saved. Checked ${checks.length} edited ${checks.length === 1 ? 'page' : 'pages'}: the file matches what you see here.`
               : 'Saved.',
           );
+      },
+      undefined,
+    );
+  }
+  /** Prints the document as it looks now, including changes that have not been saved. */
+  async print(): Promise<void> {
+    await this.run(
+      'Getting your pages ready to print',
+      async () => {
+        const engine = this.engine()!;
+        if (this.printer.canPrintPdf) return this.printer.printPdf((await engine.export(this.pages(), this.mainSrc)).bytes);
+        const sheets: PrintSheet[] = [];
+        for (const page of this.pages()) sheets.push({ image: await toJpeg(await engine.render(page, 200 / 72)), ...engine.size(page) });
+        return this.printer.printSheets(sheets);
       },
       undefined,
     );

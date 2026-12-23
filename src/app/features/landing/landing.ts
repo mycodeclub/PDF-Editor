@@ -1,15 +1,21 @@
 import { Component, effect, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { BRAND } from '../../core/brand';
 import { DocumentStore } from '../../core/document.store';
 import { isPdf } from '../../core/files';
+import { PRODUCT } from '../../core/product';
 import { fetchAsset } from '../../core/pdf.service';
 import { DropFiles, type Dropped } from '../../shared/drop-files';
+import { LiveDemo } from './live-demo/live-demo';
+import { FEATURES, QUESTIONS, TESTS } from './landing.content';
 
-@Component({ selector: 'app-landing', imports: [DropFiles], templateUrl: './landing.html', styleUrl: './landing.css' })
+@Component({ selector: 'app-landing', imports: [DropFiles, LiveDemo], templateUrl: './landing.html', styleUrl: './landing.css' })
 export class Landing {
   protected readonly store = inject(DocumentStore);
-  protected readonly brand = BRAND;
+  protected readonly product = PRODUCT;
+  protected readonly features = FEATURES;
+  protected readonly questions = QUESTIONS;
+  protected readonly tests = TESTS;
+  protected readonly total = TESTS.reduce((n, t) => n + t.edits, 0);
   private readonly router = inject(Router);
 
   constructor() {

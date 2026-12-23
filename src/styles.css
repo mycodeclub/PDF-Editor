@@ -91,3 +91,25 @@ body {
   cursor: default;
   pointer-events: none;
 }
+
+.print-sheets {
+  display: none;
+}
+@media print {
+  body:has(.print-sheets) > app-root {
+    display: none;
+  }
+  .print-sheets {
+    display: block;
+  }
+  .print-sheets img {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    object-fit: contain;
+    break-after: page;
+  }
+  .print-sheets img:last-child {
+    break-after: auto;
+  }
+}

@@ -1,4 +1,4 @@
-import type { Asset } from './engine/engine';
+import type { Asset, Bitmap } from './engine/engine';
 import { uid } from './engine/model';
 
 export const isPdf = (f: File) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
@@ -54,4 +54,14 @@ export function download(bytes: Uint8Array, name: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+export async function toJpeg(page: Bitmap): Promise<Blob> {
+  const canvas = document.createElement('canvas');
+  canvas.width = page.w;
+  canvas.height = page.h;
+  canvas.getContext('2d')!.putImageData(new ImageData(page.data, page.w, page.h), 0, 0);
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.92));
+  if (!blob) throw new Error('This page is too large to print on this device. Save the PDF and print the saved file.');
+  return blob;
 }

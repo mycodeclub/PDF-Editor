@@ -1,6 +1,6 @@
 {
-  "name": "Sahay PDF",
-  "short_name": "Sahay PDF",
+  "name": "PDF Editor",
+  "short_name": "PDF Editor",
   "description": "Free PDF editor that runs on your device",
   "start_url": "./",
   "display": "standalone",

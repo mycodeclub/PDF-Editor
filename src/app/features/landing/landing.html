@@ -1,75 +1,115 @@
 <div class="page" #drop="dropFiles" (appDropFiles)="dropped($event)" appDropFiles [class.dropping]="drop.active()">
   <header>
-    <span class="brand">{{ brand.product }}</span>
-    <span class="by">by {{ brand.author }}</span>
+    <span class="name">{{ product.name }}</span>
+    <nav aria-label="On this page">
+      <a href="#features">Features</a><a href="#privacy">Privacy</a><a href="#questions">Questions</a>
+      <a [href]="product.source" rel="noopener">Source code</a>
+    </nav>
   </header>
 
   <main>
     <section class="hero">
+      <h1>Edit the PDF. Keep the page.</h1>
       <div>
-        <h1>Edit the PDF. Keep the page.</h1>
         <p class="lead">
-          Change words, images and pages right in your browser. Everything you don’t touch stays exactly where it was, and your file never
-          leaves your device.
+          Fix a date, change a price, add a signature or remove a page, right in your browser. What you don’t touch stays exactly where it
+          was.
         </p>
         <div class="cta">
           <button type="button" class="btn primary big" (click)="file.click()">Open a PDF</button>
-          <button type="button" class="btn big" (click)="sample()">Try a sample</button>
+          <button type="button" class="btn big" (click)="sample()">Open the sample</button>
         </div>
         <p class="note">
-          You can also drop a PDF anywhere on this page.
+          Free, with no account and no upload. You can also drop a PDF anywhere here.
           @if (store.isOpen()) {
             <button type="button" class="link" (click)="resume()">Go back to {{ store.fileName() }}</button>
           }
         </p>
       </div>
-      <figure aria-label="Example: one line of a letter is corrected while the lines around it stay still">
-        <p>Dear Ms. Rao,</p>
-        <p>We are pleased to confirm your visit on</p>
-        <p class="fix"><s>Tuesday, 12 January</s><ins>Thursday, 14 January</ins></p>
-        <p>at our main office. Please bring a copy</p>
-        <p>of this letter with you.</p>
+    </section>
+
+    <section class="demo" aria-labelledby="demo-title">
+      <h2 id="demo-title">Try it on this letter</h2>
+      <p>
+        This is the real editor, not a video. Change something and watch the graph beside the page: it shows how much of each row changed,
+        from the top of the letter to the bottom.
+      </p>
+      @defer (on viewport; prefetch on idle) {
+        <app-live-demo />
+      } @placeholder {
+        <div class="hold"></div>
+      }
+    </section>
+
+    <section id="features">
+      <h2>What you can do</h2>
+      <div class="features">
+        @for (f of features; track f.title) {
+          <div>
+            <h3>{{ f.title }}</h3>
+            <p>{{ f.text }}</p>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="tests">
+      <div>
+        <h2>Tested one line at a time</h2>
+        <p>
+          PDFs made by different programs store their text differently. Before each release, an automatic test edits every editable line in
+          four sample files, in five ways, and compares the finished page with the original.
+        </p>
+        <p>
+          <b>{{ total }} edits, and none changed a pixel outside the edited line.</b> The test files and the test itself are in the source
+          code.
+        </p>
+      </div>
+      <figure>
+        <figcaption>Edits tested, by the program that made the PDF</figcaption>
+        <ul>
+          @for (t of tests; track t.name) {
+            <li>
+              <span>{{ t.name }}</span><i [style.width.%]="(t.edits / 90) * 100"></i><b>{{ t.edits }}</b>
+            </li>
+          }
+        </ul>
       </figure>
     </section>
 
-    <section class="facts">
+    <section id="privacy" class="private">
+      <h2>Your file never leaves your device</h2>
+      <ol>
+        <li><b>You open a PDF</b><span>The browser reads it from your laptop or phone.</span></li>
+        <li><b>You edit it</b><span>Your own processor does the work. There is no server behind this site.</span></li>
+        <li><b>You save a copy</b><span>It goes straight to your downloads. Your original file isn’t changed.</span></li>
+      </ol>
+      <p>The page is also set to block sending data to other websites. After the first visit, it can work without internet.</p>
+    </section>
+
+    <section id="questions" class="faq">
+      <h2>Questions</h2>
       <div>
-        <h2>Edit text in its own font</h2>
-        <p>
-          Click a line and type. Letters you leave alone keep their font, spacing and position. Change the size, colour, bold or italic when
-          you want to.
-        </p>
-      </div>
-      <div>
-        <h2>Drop in images</h2>
-        <p>Drag a logo, stamp or signature onto a page, then move and resize it.</p>
-      </div>
-      <div>
-        <h2>Rearrange pages</h2>
-        <p>Add, delete, copy, rotate and reorder pages, or insert another PDF.</p>
-      </div>
-      <div>
-        <h2>Check before you send</h2>
-        <p>When you save, each edited page is compared pixel by pixel with what you saw on screen.</p>
+        @for (q of questions; track q.ask) {
+          <details>
+            <summary>{{ q.ask }}</summary>
+            <p>{{ q.answer }}</p>
+          </details>
+        }
       </div>
     </section>
 
-    <section class="private">
-      <h2>No upload, because there is no server</h2>
-      <p>
-        The editor runs on your own laptop or phone. The site only sends you the app itself, and its security settings block the page from
-        sending data to other websites. After your first visit it can work without internet too.
-      </p>
-      <p>There are no adverts and no accounts.</p>
-    </section>
-
-    <section class="maker">
-      <h2>Made by {{ brand.author }}</h2>
-      <p>{{ brand.role }}. {{ brand.about }}</p>
-      @for (l of brand.links; track l.url) {
-        <a [href]="l.url" rel="noopener">{{ l.label }}</a>
-      }
+    <section class="last">
+      <h2>Have a PDF to fix?</h2>
+      <button type="button" class="btn primary big" (click)="file.click()">Open a PDF</button>
     </section>
   </main>
+
+  <footer>
+    <p>
+      Created by <b>{{ product.creator.name }}</b>, <a [href]="'tel:+91' + product.creator.phone">{{ product.creator.phone }}</a>
+    </p>
+    <p>{{ product.creator.intro }}</p>
+  </footer>
 </div>
 <input #file type="file" accept="application/pdf,.pdf" hidden (change)="picked(file)" />

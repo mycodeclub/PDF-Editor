@@ -197,17 +197,20 @@ export class PdfEngine {
   }
   /** Lets go of every file except the one just opened. */
   keepOnly(src: string) {
-    for (const s of [...this.sources.values()]) {
-      if (s.id === src) continue;
-      this.dropFonts(s.doc);
-      this.p.FPDF_CloseDocument(s.doc);
-      if (s.ptr) this.free(s.ptr);
-      this.sources.delete(s.id);
-    }
+    for (const id of [...this.sources.keys()]) if (id !== src) this.close(id);
     this.cache.clear();
     this.glyphs.clear();
     this.assets.clear();
     this.substituted.clear();
+  }
+  close(src: string) {
+    const s = this.sources.get(src);
+    if (!s) return;
+    this.dropFonts(s.doc);
+    this.p.FPDF_CloseDocument(s.doc);
+    if (s.ptr) this.free(s.ptr);
+    this.sources.delete(src);
+    for (const key of [...this.cache.keys()]) if (key.startsWith(`${src}/`)) this.cache.delete(key);
   }
   isSigned(src: string) {
     return this.p.FPDF_GetSignatureCount(this.sources.get(src)!.doc) > 0;

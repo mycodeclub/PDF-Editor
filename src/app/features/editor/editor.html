@@ -1,5 +1,5 @@
 <header>
-  <a class="brand" routerLink="/" [attr.aria-label]="brand.product + ' home'">{{ brand.product }}</a>
+  <a class="brand" routerLink="/" [attr.aria-label]="product.name + ' home'">{{ product.name }}</a>
   <span class="file" [title]="store.fileName()">{{ store.fileName() }}</span>
   <div class="group" role="toolbar" aria-label="Edit">
     <button type="button" class="tool only-small" (click)="railOpen.set(!railOpen())" [attr.aria-expanded]="railOpen()" aria-label="Pages">
@@ -16,6 +16,9 @@
     </button>
     <button type="button" class="tool wide" (click)="pictures.click()" aria-label="Add image">
       <app-icon name="image" /><span>Add image</span>
+    </button>
+    <button type="button" class="tool wide" (click)="store.print()" [disabled]="!!store.busy()" title="Print" aria-label="Print">
+      <app-icon name="print" /><span>Print</span>
     </button>
   </div>
   <button type="button" class="btn primary save" (click)="store.save()" [disabled]="!!store.busy()">

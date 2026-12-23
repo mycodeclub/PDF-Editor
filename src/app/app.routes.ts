@@ -1,12 +1,12 @@
 import { Routes } from '@angular/router';
-import { BRAND } from './core/brand';
+import { PRODUCT } from './core/product';
 
 export const routes: Routes = [
   {
     path: '',
-    title: `${BRAND.product}: free PDF editor by ${BRAND.author}`,
+    title: `${PRODUCT.name}: change text, images and pages in your browser`,
     loadComponent: () => import('./features/landing/landing').then((m) => m.Landing),
   },
-  { path: 'edit', title: `${BRAND.product} editor`, loadComponent: () => import('./features/editor/editor').then((m) => m.Editor) },
+  { path: 'edit', title: `Editing | ${PRODUCT.name}`, loadComponent: () => import('./features/editor/editor').then((m) => m.Editor) },
   { path: '**', redirectTo: '' },
 ];
