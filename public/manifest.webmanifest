@@ -1,7 +1,7 @@
 {
   "name": "PDF Editor",
   "short_name": "PDF Editor",
-  "description": "Free PDF editor that runs on your device",
+  "description": "Read, edit and create PDFs, take notes and print in black and white. Works offline.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#ffffff",
@@ -18,6 +18,42 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
+    }
+  ],
+  "id": "./",
+  "scope": "./",
+  "categories": [
+    "education",
+    "productivity",
+    "utilities"
+  ],
+  "launch_handler": {
+    "client_mode": "navigate-new"
+  },
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "application/pdf": [
+          ".pdf"
+        ]
+      }
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "shots/notes.webp",
+      "sizes": "1700x1000",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "A chapter and your own notes, side by side"
+    },
+    {
+      "src": "shots/phone.webp",
+      "sizes": "780x1688",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Notes on a phone"
     }
   ]
 }

@@ -10,6 +10,7 @@ const PATHS = {
   contrast: 'M12 4a8 8 0 1 0 0 16zM12 4a8 8 0 1 1 0 16',
   crop: 'M7 3v14h14M3 7h14v14',
   open: 'M3 19V6h6l2 2h8v3M3 19l3-8h16l-3 8z',
+  install: 'M12 3v11m-4-4 4 4 4-4M5 13v7h14v-7',
   print: 'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   rotate: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',

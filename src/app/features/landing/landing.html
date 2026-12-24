@@ -4,6 +4,9 @@
       <span class="name"><img src="favicon.svg" alt="" width="34" height="34" />{{ product.name }}</span>
       <nav aria-label="On this page">
         <a href="#study">For students</a><a href="#printing">Printing</a><a href="#editing">Editing</a><a href="#questions">Questions</a>
+        @if (install.way() !== 'installed') {
+          <a href="#install" class="get"><app-icon name="install" />Install app</a>
+        }
       </nav>
     </header>
     <section class="in top">
@@ -71,7 +74,8 @@
       <div>
         <h2>Turn a long chapter into your own notes</h2>
         <p>
-          Keep the book open on one side and your own PDF on the other. Take what matters, add your own words, and save it as a new file.
+          Keep the book open on one side and your own PDF on the other. Take what matters, add your own words, and download it as a new
+          file. Your work is kept in this browser as you go, so closing the tab by mistake doesn’t lose it.
         </p>
         <div class="steps" role="group" aria-label="How note taking works">
           @for (s of steps; track s.title; let i = $index) {
@@ -162,6 +166,58 @@
           </div>
         }
       </div>
+    </section>
+
+    <section id="install" class="in install">
+      <div>
+        <h2>Put it on your phone or computer</h2>
+        <p>PDF Editor is also an app. Install it straight from this page, with no app store and nothing to pay.</p>
+        @switch (install.way()) {
+          @case ('installed') {
+            <p class="done"><app-icon name="check" />Installed on this device</p>
+          }
+          @case ('button') {
+            <button type="button" class="btn primary big" (click)="install.ask()"><app-icon name="install" />Install PDF Editor</button>
+          }
+          @case ('iphone') {
+            <ol>
+              <li>Tap the <b>Share</b> button in your browser.</li>
+              <li>Choose <b>Add to Home Screen</b>.</li>
+              <li>Tap <b>Add</b>.</li>
+            </ol>
+          }
+          @case ('mac') {
+            <ol>
+              <li>In Safari, open the <b>File</b> menu.</li>
+              <li>Choose <b>Add to Dock</b>.</li>
+            </ol>
+          }
+          @default {
+            <p>
+              <b>To install:</b> open your browser’s menu and look for <b>Install</b> or <b>Add to Home screen</b>. If it isn’t there, open
+              this page in Chrome or Edge.
+            </p>
+          }
+        }
+      </div>
+      <ul class="why">
+        <li>
+          <app-icon name="pages" />
+          <div><b>Its own icon</b><span>Open it from your home screen, taskbar or dock, in its own window.</span></div>
+        </li>
+        <li>
+          <app-icon name="check" />
+          <div>
+            <b>Works without internet</b><span>Read, edit, take notes and download, even on a train or in a library with no signal.</span>
+          </div>
+        </li>
+        <li>
+          <app-icon name="open" />
+          <div>
+            <b>Opens PDFs directly</b><span>On a computer with Chrome or Edge, right-click a PDF and open it with PDF Editor.</span>
+          </div>
+        </li>
+      </ul>
     </section>
 
     <section id="privacy" class="private">

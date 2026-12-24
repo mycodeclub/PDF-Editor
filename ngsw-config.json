@@ -2,7 +2,34 @@
   "$schema": "./node_modules/@angular/service-worker/config/schema.json",
   "index": "/index.html",
   "assetGroups": [
-    { "name": "app", "installMode": "prefetch", "resources": { "files": ["/index.html", "/manifest.webmanifest", "/*.js", "/*.css", "/pdfium.wasm", "/favicon.svg"] } },
-    { "name": "fonts", "installMode": "lazy", "updateMode": "prefetch", "resources": { "files": ["/fonts/**", "/media/**", "/icons/**", "/shots/**", "/sample.pdf", "/notes.pdf"] } }
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "resources": {
+        "files": [
+          "/index.html",
+          "/manifest.webmanifest",
+          "/*.js",
+          "/*.css",
+          "/pdfium.wasm",
+          "/favicon.svg",
+          "/fonts/**",
+          "/media/**"
+        ]
+      }
+    },
+    {
+      "name": "extras",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": [
+          "/icons/**",
+          "/shots/**",
+          "/sample.pdf",
+          "/notes.pdf"
+        ]
+      }
+    }
   ]
 }

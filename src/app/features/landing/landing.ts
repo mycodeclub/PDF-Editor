@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { InstallService } from '../../core/install.service';
 import { DraftService } from '../../core/drafts/draft.service';
 import { DocumentStore, type OpenInto } from '../../core/document.store';
 import { isPdf } from '../../core/files';
@@ -20,6 +21,7 @@ import { FEATURES, INK, QUESTIONS, STEPS, TEST_EDITS } from './landing.content';
 export class Landing {
   protected readonly store = inject(DocumentStore);
   protected readonly drafts = inject(DraftService);
+  protected readonly install = inject(InstallService);
   protected readonly product = PRODUCT;
   protected readonly features = FEATURES;
   protected readonly questions = QUESTIONS;

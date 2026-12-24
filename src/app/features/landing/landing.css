@@ -342,6 +342,55 @@ app-live-demo {
   font-size: 16px;
   line-height: 1.5;
 }
+.get {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--action);
+}
+.install {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: clamp(28px, 5vw, 76px);
+  align-items: center;
+}
+.install ol {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding-left: 1.7em;
+  font-size: 18px;
+}
+.install ol li {
+  display: list-item;
+}
+.done {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--action);
+  font-weight: 650;
+}
+.why {
+  gap: 22px;
+}
+.why li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 16px;
+}
+.why app-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  background: #dcefff;
+}
+.why b {
+  display: block;
+  font-size: 18px;
+}
 .private {
   background: #e4f3ff;
 }
@@ -423,6 +472,7 @@ footer a {
 }
 @media (max-width: 940px) {
   .study,
+  .install,
   .print .in,
   .faq {
     grid-template-columns: minmax(0, 1fr);

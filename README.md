@@ -27,6 +27,10 @@ npm run test:fidelity   # edits every line of each PDF in test/pdfs and compares
 
 Put your own PDFs in `test/pdfs` to include them in the fidelity check.
 
+## Install as an app
+
+The site is an installable app (PWA). `core/install.service.ts` works out how the visitor's browser installs it: a button in Chrome and Edge, or written steps on iPhone, iPad and Safari on a Mac. Everything needed to edit is stored on the first visit (`ngsw-config.json`), so it works offline. In Chrome and Edge on a computer, the installed app can also open PDF files directly.
+
 ## Structure
 
 | Folder | What it does |

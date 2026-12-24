@@ -62,6 +62,11 @@ export const QUESTIONS = [
     answer: 'Yes, in the phone’s browser. The book and your notes take turns on the screen. Very large PDFs are easier on a computer.',
   },
   {
+    ask: 'Can I use it without internet?',
+    answer:
+      'Yes. Open the site once with internet and give it a minute to finish storing itself. After that it works offline, in the browser or as an installed app.',
+  },
+  {
     ask: 'Are my notes saved automatically?',
     answer:
       'Yes, in this browser on this device. If you refresh or close the page, your last five documents are on the start page, where you can also delete them. They aren’t sent anywhere, so other devices won’t have them. Clearing your browser’s data removes them, so download anything you want to keep. PDFs with a password are never stored.',
