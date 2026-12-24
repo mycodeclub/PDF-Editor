@@ -1,7 +1,8 @@
 :host {
   position: relative;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  container-type: inline-size;
   min-width: 0;
   min-height: 0;
   background: var(--desk);
@@ -62,9 +63,14 @@
 .bar .tool {
   flex: none;
 }
-@media (max-width: 760px) {
+/* With little room, the tools keep their icons and lose their words. */
+@container (max-width: 580px) {
   .bar {
-    flex-wrap: wrap;
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  .seg .word {
+    display: none;
   }
 }
 .list {

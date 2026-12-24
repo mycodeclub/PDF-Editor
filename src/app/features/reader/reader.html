@@ -1,8 +1,26 @@
 <div class="bar" role="toolbar" aria-label="Reading tools">
   <ng-content />
   <div class="seg">
-    <button type="button" class="tool" [attr.aria-pressed]="!capturing()" (click)="mode(false)"><app-icon name="text" />Select text</button>
-    <button type="button" class="tool" [attr.aria-pressed]="capturing()" (click)="mode(true)"><app-icon name="crop" />Capture area</button>
+    <button
+      type="button"
+      class="tool"
+      [attr.aria-pressed]="!capturing()"
+      (click)="mode(false)"
+      title="Select text"
+      aria-label="Select text"
+    >
+      <app-icon name="text" /><span class="word">Select text</span>
+    </button>
+    <button
+      type="button"
+      class="tool"
+      [attr.aria-pressed]="capturing()"
+      (click)="mode(true)"
+      title="Capture area"
+      aria-label="Capture area"
+    >
+      <app-icon name="crop" /><span class="word">Capture area</span>
+    </button>
   </div>
   <div class="seg zoom">
     <button type="button" class="tool" (click)="zoomBy(1 / 1.25)" aria-label="Zoom out"><app-icon name="minus" /></button>

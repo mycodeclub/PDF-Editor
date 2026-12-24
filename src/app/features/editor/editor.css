@@ -118,6 +118,7 @@ app-page-rail {
   display: grid;
   min-width: 0;
   min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
 }
 main {
   display: flex;
@@ -171,6 +172,14 @@ app-inspector {
 @media (max-width: 1240px) {
   .wide span {
     display: none;
+  }
+}
+@media (max-width: 880px) {
+  .brand span {
+    display: none;
+  }
+  .file {
+    min-width: 0;
   }
 }
 @media (max-width: 760px) {
