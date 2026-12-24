@@ -1,6 +1,6 @@
 :host {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   height: 100dvh;
   background: var(--desk);
 }
@@ -169,7 +169,25 @@ app-inspector {
   max-width: 920px;
   margin: 0 auto;
 }
-@media (max-width: 1240px) {
+.kept {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--soft);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.kept.bad {
+  color: #9f2412;
+  font-weight: 600;
+}
+/* The tick alone is enough when there is little room; warnings always keep their words. */
+@media (max-width: 1060px), (min-width: 1321px) and (max-width: 1440px) {
+  .kept:not(.bad) span {
+    display: none;
+  }
+}
+@media (max-width: 1320px) {
   .wide span {
     display: none;
   }

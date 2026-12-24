@@ -1,7 +1,7 @@
 <dialog #box (close)="closed.emit()" aria-labelledby="tone-title">
   <form (submit)="$event.preventDefault(); apply()">
     <h2 id="tone-title">Black and white</h2>
-    <p>This is how page {{ number() }} would print. Nothing is lost: you can switch back to colour at any time before saving.</p>
+    <p>This is how page {{ number() }} would print. Nothing is lost: you can switch back to colour at any time before you download it.</p>
     <div class="choices">
       @for (c of choices(); track c.name) {
         <label [class.on]="picked() === c.tone">
@@ -40,7 +40,7 @@
         <span class="wrong">Use numbers from 1 to {{ store.pages().length }}, such as 1, 3-5.</span>
       }
     </fieldset>
-    <p class="note">Converted pages are saved as sharp 300 dpi pictures, so their text can’t be selected in the saved copy.</p>
+    <p class="note">Converted pages are downloaded as sharp 300 dpi pictures, so their text can’t be selected in the downloaded copy.</p>
     <div class="end">
       <button type="button" class="btn" (click)="box.close()">Cancel</button>
       <button class="btn primary" [disabled]="!pages()">

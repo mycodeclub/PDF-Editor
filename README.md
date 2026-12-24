@@ -34,6 +34,7 @@ Put your own PDFs in `test/pdfs` to include them in the fidelity check.
 | `src/app/core/product.ts` | Product name, source link and creator credit. Change the name here, in `src/index.html` and in `public/manifest.webmanifest`. |
 | `src/app/core/engine` | PDF work. Plain TypeScript with no Angular in it. |
 | `src/app/core/document.store.ts` | The open document and every action on it (facade over the engine). |
+| `src/app/core/drafts` | Autosave: `draft-db.ts` stores, `draft.service.ts` decides when. |
 | `src/app/core/history.ts` | Undo and redo, using immutable snapshots. |
 | `src/app/features` | `landing`, `editor`, `reader` (reading, copying, capturing) and `tone` (black-and-white dialog). |
 | `src/app/shared` | Small reusable components. |
@@ -56,7 +57,7 @@ Plain gray keeps only brightness, so coloured panels print dark and yellow or or
 - Hindi, Arabic and similar scripts, scanned pages, and text inside grouped graphics cannot be edited.
 - Pictures already in the PDF can be deleted but not moved.
 - Text on converted (gray or black-and-white) pages can't be selected in the saved copy, and their links are removed.
-- Notes are not saved automatically.
+- Autosave keeps the last five changed documents in the browser's own database (IndexedDB) on that device. Clearing browser data removes them, and PDFs with a password are not stored.
 - Saving a changed copy invalidates a digital signature.
 
 ## Publish

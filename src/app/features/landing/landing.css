@@ -377,6 +377,50 @@ footer p {
 footer a {
   color: #fff;
 }
+.kept {
+  margin-top: 22px;
+}
+.kept h2 {
+  margin-bottom: 10px;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+.kept ul {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+}
+.kept li {
+  display: flex;
+  gap: 4px;
+  padding-right: 6px;
+  border: 1px solid #c3dcf2;
+  border-radius: 12px;
+  background: #fff;
+}
+.again {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  padding: 11px 4px 11px 16px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.again b,
+.again span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.again span {
+  color: var(--soft);
+  font-size: 14px;
+}
+.again:hover b {
+  text-decoration: underline;
+}
 @media (max-width: 940px) {
   .study,
   .print .in,

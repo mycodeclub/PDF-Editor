@@ -187,6 +187,14 @@ export class PdfEngine {
     const count = this.p.FPDF_GetPageCount(doc);
     return { src, pages: Array.from({ length: count }, (_, i) => this.fresh(src, i)) };
   }
+  /** Opens a file again under the name its pages already know it by. */
+  reopen(src: string, bytes: Uint8Array) {
+    if (!this.sources.has(src)) this.sources.set(src, { id: src, bytes, password: '', ...this.load(bytes, '') });
+  }
+  source(src: string): { bytes: Uint8Array; locked: boolean } {
+    const { bytes, password } = this.sources.get(src)!;
+    return { bytes, locked: password !== '' };
+  }
   private load(bytes: Uint8Array, password: string) {
     const ptr = this.put(bytes),
       doc = this.p.FPDF_LoadMemDocument(ptr, bytes.length, password);

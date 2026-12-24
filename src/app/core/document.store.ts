@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import type { PdfEngine } from './engine/engine';
+import type { StoredFile } from './drafts/draft-db';
+import type { Asset, PdfEngine } from './engine/engine';
 import { PasswordNeeded, inv, mul, placeImage, uid, type ImageItem, type LineEdit, type PageState, type TextItem } from './engine/model';
 import type { Tone } from './engine/tone';
 import { download, readBytes, readImage, tidyText, toJpeg } from './files';
@@ -23,6 +24,15 @@ export interface Reference {
   name: string;
   pages: PageState[];
 }
+/** Everything needed to bring the open document back later. */
+export interface DocumentState {
+  session: string;
+  name: string;
+  created: boolean;
+  mainSrc: string;
+  pages: PageState[];
+  reference: Reference | null;
+}
 /** Page sizes for new documents, in points. */
 export const PAPER = { a4: [595.28, 841.89], a4wide: [841.89, 595.28], letter: [612, 792] } as const;
 const MARGIN = 50;
@@ -36,6 +46,10 @@ export class DocumentStore {
   private mainSrc = '';
   private saved: PageState[] | null = null;
   private created = false;
+
+  /** Names this piece of work from opening to closing. */
+  private readonly session = signal('');
+  private readonly restored = signal(false);
 
   readonly engine = signal<PdfEngine | null>(null);
   readonly pages = this.history.value;
@@ -55,6 +69,21 @@ export class DocumentStore {
   readonly missing = signal<Record<string, string>>({});
   readonly isOpen = computed(() => this.pages().length > 0);
   readonly selectedPage = computed(() => this.pages().find((p) => p.id === this.selection()?.page) ?? null);
+
+  readonly state = computed<DocumentState | null>(() =>
+    this.isOpen()
+      ? {
+          session: this.session(),
+          name: this.fileName(),
+          created: this.created,
+          mainSrc: this.mainSrc,
+          pages: this.pages(),
+          reference: this.reference(),
+        }
+      : null,
+  );
+  /** Whether the user has done anything worth keeping. Only looking at a PDF does not count. */
+  readonly changed = computed(() => this.restored() || this.canUndo() || this.canRedo());
 
   get hasUnsavedWork() {
     return this.isOpen() && this.canUndo() && this.pages() !== this.saved;
@@ -119,12 +148,45 @@ export class DocumentStore {
     this.mainSrc = src;
     this.saved = null;
     this.created = created;
+    this.session.set(uid());
+    this.restored.set(false);
     this.reading.set(false);
     this.fileName.set(name);
     this.selection.set(null);
     this.history.reset(pages);
     this.currentPage.set(pages[0]?.id ?? '');
     this.release();
+  }
+  /** The PDFs and pictures a document uses, by the key they are stored under. */
+  files(s: DocumentState): Map<string, StoredFile> {
+    const engine = this.engine()!,
+      pages = [...s.pages, ...(s.reference?.pages ?? [])],
+      out = new Map<string, StoredFile>();
+    for (const src of [s.mainSrc, ...pages.map((p) => p.src)]) out.set(src, engine.source(src).bytes);
+    for (const p of pages) for (const i of p.images) out.set(i.assetId, engine.assets.get(i.assetId)!);
+    return out;
+  }
+  isLocked() {
+    const pages = [...this.pages(), ...(this.reference()?.pages ?? [])];
+    return [this.mainSrc, ...pages.map((p) => p.src)].some((src) => this.engine()!.source(src).locked);
+  }
+  async restore(s: DocumentState, files: Map<string, StoredFile>): Promise<boolean> {
+    return this.run(
+      'Bringing back your work',
+      async () => {
+        const engine = await this.ready();
+        for (const [key, file] of files) {
+          if (file instanceof Uint8Array) engine.reopen(key, file);
+          else engine.assets.set(key, file as Asset);
+        }
+        this.reference.set(s.reference);
+        this.start(s.name, s.mainSrc, s.pages, s.created);
+        this.session.set(s.session);
+        this.restored.set(true);
+        return true;
+      },
+      false,
+    );
   }
   /** Frees files that neither side uses. Undo steps may still need pages of the open document, so those are kept too. */
   private release() {
@@ -136,7 +198,7 @@ export class DocumentStore {
   }
   async save(): Promise<void> {
     await this.run(
-      'Saving and checking every edited page',
+      'Preparing your PDF and checking every edited page',
       async () => {
         const pages = this.pages(),
           { bytes, checks } = await this.engine()!.export(pages, this.mainSrc);
@@ -145,14 +207,14 @@ export class DocumentStore {
         const off = checks.filter((c) => !c.ok).map((c) => c.page + 1);
         if (off.length)
           this.say(
-            `Saved, but page ${off.join(', ')} looks slightly different from the preview. Please check it before you send it.`,
+            `Downloaded, but page ${off.join(', ')} looks slightly different from the preview. Please check it before you send it.`,
             'error',
           );
         else
           this.say(
             checks.length
-              ? `Saved. Checked ${checks.length} edited ${checks.length === 1 ? 'page' : 'pages'}: the file matches what you see here.`
-              : 'Saved.',
+              ? `Downloaded. Checked ${checks.length} edited ${checks.length === 1 ? 'page' : 'pages'}: the file matches what you see here.`
+              : 'Downloaded.',
           );
       },
       undefined,

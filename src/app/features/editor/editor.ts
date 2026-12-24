@@ -1,6 +1,7 @@
 import { Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { PRODUCT } from '../../core/product';
+import { DraftService } from '../../core/drafts/draft.service';
 import { DocumentStore } from '../../core/document.store';
 import { isImage, isPdf } from '../../core/files';
 import { Reader } from '../reader/reader';
@@ -20,6 +21,7 @@ import { PageView } from './page-view';
 })
 export class Editor {
   protected readonly store = inject(DocumentStore);
+  protected readonly drafts = inject(DraftService);
   protected readonly product = PRODUCT;
   protected readonly railOpen = signal(false);
   protected readonly toning = signal(false);
@@ -56,7 +58,11 @@ export class Editor {
 
   constructor() {
     const destroy = inject(DestroyRef);
-    if (!this.store.isOpen()) void inject(Router).navigateByUrl('/');
+    const router = inject(Router);
+    if (!this.store.isOpen())
+      void this.drafts.resumeTab().then((back) => {
+        if (!back) void router.navigateByUrl('/');
+      });
     const watch = new ResizeObserver(([e]) => this.room.set(e.contentRect.width - (e.contentRect.width < 700 ? 0 : 56)));
     // The page area comes and goes with the mode, so watch whichever one is there.
     effect((clean) => {
@@ -169,7 +175,7 @@ export class Editor {
     } else if (e.key === 'Escape') this.store.select(null);
   }
   protected guard(e: BeforeUnloadEvent) {
-    if (this.store.hasUnsavedWork) e.preventDefault();
+    if (this.store.hasUnsavedWork && this.drafts.status() !== 'kept') e.preventDefault();
   }
 }
 

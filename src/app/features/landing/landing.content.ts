@@ -63,7 +63,8 @@ export const QUESTIONS = [
   },
   {
     ask: 'Are my notes saved automatically?',
-    answer: 'No. Press Save to download your PDF before you close the page. You can open it again later and carry on.',
+    answer:
+      'Yes, in this browser on this device. If you refresh or close the page, your last five documents are on the start page, where you can also delete them. They aren’t sent anywhere, so other devices won’t have them. Clearing your browser’s data removes them, so download anything you want to keep. PDFs with a password are never stored.',
   },
   {
     ask: 'What can’t it edit yet?',

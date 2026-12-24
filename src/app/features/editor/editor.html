@@ -9,6 +9,24 @@
     [value]="store.fileName()"
     (change)="store.fileName.set(name.value.trim() || store.fileName())"
   />
+  <span class="kept" role="status" [class.bad]="drafts.status() === 'failed' || drafts.status() === 'locked'">
+    @switch (drafts.status()) {
+      @case ('waiting') {
+        Keeping…
+      }
+      @case ('kept') {
+        <app-icon name="check" /><span title="If you close or refresh this page, your work will be here when you come back to this browser."
+          >Kept in this browser</span
+        >
+      }
+      @case ('failed') {
+        <span title="This browser has no room or doesn’t allow storage. Download your PDF before you leave.">Not kept: download it</span>
+      }
+      @case ('locked') {
+        <span title="This PDF has a password, so no copy is stored. Download your PDF before you leave.">Not kept: has a password</span>
+      }
+    }
+  </span>
   <div class="group" role="toolbar" aria-label="Tools">
     <button
       type="button"
@@ -58,8 +76,8 @@
       <button type="button" [attr.aria-pressed]="store.reading()" (click)="setReading(true)">Read</button>
     </div>
   }
-  <button type="button" class="btn primary save" (click)="store.save()" [disabled]="!!store.busy()" aria-label="Save PDF">
-    <app-icon name="save" /><span>Save</span>
+  <button type="button" class="btn primary save" (click)="store.save()" [disabled]="!!store.busy()" aria-label="Download PDF">
+    <app-icon name="save" /><span>Download</span>
   </button>
 </header>
 

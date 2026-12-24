@@ -23,6 +23,32 @@
           <app-icon name="plus" /><b>Create a new PDF</b><span>Start with a blank page</span>
         </button>
       </div>
+      @if (kept().length) {
+        <div class="kept">
+          <h2>Pick up where you left off</h2>
+          <ul>
+            @for (d of kept(); track d.id) {
+              <li>
+                <button type="button" class="again" (click)="carryOn(d.id)">
+                  <b>{{ d.name }}</b><span
+                    >{{ d.updated | date: 'd MMM, h:mm a' }}, {{ d.pages.length }} {{ d.pages.length === 1 ? 'page' : 'pages'
+                    }}{{ d.reference ? ', with ' + d.reference.name : '' }}</span
+                  >
+                </button>
+                <button
+                  type="button"
+                  class="tool"
+                  (click)="drafts.remove(d.id)"
+                  [attr.aria-label]="'Delete ' + d.name + ' from this browser'"
+                  title="Delete from this browser"
+                >
+                  <app-icon name="trash" />
+                </button>
+              </li>
+            }
+          </ul>
+        </div>
+      }
       <p class="note">
         Nothing to hand? <button type="button" class="link" (click)="sample('study')">Try it with sample physics notes</button>
         @if (store.isOpen()) {
