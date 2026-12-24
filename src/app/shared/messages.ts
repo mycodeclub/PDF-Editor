@@ -131,7 +131,6 @@ export class Messages {
   }
   protected async unlock(password: string) {
     const r = this.store.password()!;
-    if (r.insertAt === null) await this.store.open(r.file, password);
-    else await this.store.insertPdf(r.file, r.insertAt, password);
+    await this.store.open(r.file, r.into, password);
   }
 }

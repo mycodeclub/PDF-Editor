@@ -16,6 +16,10 @@ export class History<T> {
     this.value = this.present.asReadonly();
   }
 
+  /** Every snapshot that undo or redo can still reach. */
+  all(): T[] {
+    return [...this.past(), this.present(), ...this.future()];
+  }
   reset(value: T) {
     this.past.set([]);
     this.future.set([]);

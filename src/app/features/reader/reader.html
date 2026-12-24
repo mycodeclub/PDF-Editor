@@ -1,0 +1,33 @@
+<div class="bar" role="toolbar" aria-label="Reading tools">
+  <ng-content />
+  <div class="seg">
+    <button type="button" class="tool" [attr.aria-pressed]="!capturing()" (click)="mode(false)"><app-icon name="text" />Select text</button>
+    <button type="button" class="tool" [attr.aria-pressed]="capturing()" (click)="mode(true)"><app-icon name="crop" />Capture area</button>
+  </div>
+  <div class="seg zoom">
+    <button type="button" class="tool" (click)="zoomBy(1 / 1.25)" aria-label="Zoom out"><app-icon name="minus" /></button>
+    <button type="button" class="tool" (click)="zoomBy(1.25)" aria-label="Zoom in"><app-icon name="plus" /></button>
+  </div>
+</div>
+<div class="list" #list>
+  @for (p of pages(); track p.id) {
+    <app-page-reader [page]="p" [width]="widths().get(p.id)!" [capturing]="capturing()" (captured)="capture($event)" />
+  }
+</div>
+@if (clip() || text()) {
+  <!-- Keeps the text selected while a button is pressed. -->
+  <div class="act" (pointerdown)="$event.preventDefault()">
+    @if (clip(); as c) {
+      <img [src]="c.url" alt="Captured area" />
+    }
+    <button type="button" class="btn small" (click)="copy()">Copy</button>
+    <button type="button" class="btn primary small" (click)="take()">{{ add() }}</button>
+    @if (clip()) {
+      <button type="button" class="tool" (click)="drop()" aria-label="Discard"><app-icon name="close" /></button>
+    }
+  </div>
+} @else {
+  <p class="act tip">
+    {{ capturing() ? 'Drag a box around a graph, picture or formula.' : 'Select some text to copy it or add it to your own PDF.' }}
+  </p>
+}

@@ -4,7 +4,13 @@ A free, open source PDF editor that runs entirely in the browser.
 
 **Use it now: https://mycodeclub.github.io/PDF-Editor/**
 
-Edit text in its own font, add images, and add, delete, copy, rotate or reorder pages, then save or print. Files are opened, edited and saved on your own device. There is no server, no upload, no account and no advertising.
+- **Read:** select and copy text, or capture any area of a page as a picture.
+- **Take notes:** keep one PDF open for reading and build your own beside it.
+- **Create:** start a new PDF from a blank page, or paste into it with Ctrl+V.
+- **Edit:** change existing text in its own font, add text and images, and add, delete, copy, rotate or reorder pages.
+- **Print in black and white:** convert all or chosen pages to clear gray, plain 8-bit gray, or pure black and white.
+
+Files are opened, edited and saved on your own device. There is no server, no upload, no account and no advertising.
 
 ## Run it
 
@@ -29,7 +35,7 @@ Put your own PDFs in `test/pdfs` to include them in the fidelity check.
 | `src/app/core/engine` | PDF work. Plain TypeScript with no Angular in it. |
 | `src/app/core/document.store.ts` | The open document and every action on it (facade over the engine). |
 | `src/app/core/history.ts` | Undo and redo, using immutable snapshots. |
-| `src/app/features` | Screens: `landing` and `editor`. |
+| `src/app/features` | `landing`, `editor`, `reader` (reading, copying, capturing) and `tone` (black-and-white dialog). |
 | `src/app/shared` | Small reusable components. |
 
 ## How an edit keeps the page intact
@@ -39,12 +45,18 @@ Put your own PDFs in `test/pdfs` to include them in the fidelity check.
 3. The new letters are added with the PDF's own font. Letters that did not change go back to their exact original positions.
 4. The finished file is opened again and compared with the preview, pixel by pixel.
 
+## How "clear gray" works
+
+Plain gray keeps only brightness, so coloured panels print dark and yellow or orange text fades. `core/engine/tone.ts` first finds the flat areas of a page. The paper becomes white and panels become a light tint with an outline. Everything else is darkened by how much its colour differs from the area behind it. Converted pages are saved as 300 dpi pictures: 8 bits per pixel for the grays, 1 bit for black and white.
+
 ## Known limits
 
 - Text is edited line by line. Paragraphs do not rewrap.
 - Embedded fonts often hold only the letters already used. Missing letters use the closest Liberation font.
 - Hindi, Arabic and similar scripts, scanned pages, and text inside grouped graphics cannot be edited.
 - Pictures already in the PDF can be deleted but not moved.
+- Text on converted (gray or black-and-white) pages can't be selected in the saved copy, and their links are removed.
+- Notes are not saved automatically.
 - Saving a changed copy invalidates a digital signature.
 
 ## Publish

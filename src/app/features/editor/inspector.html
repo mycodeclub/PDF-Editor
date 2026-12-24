@@ -79,7 +79,9 @@
   }
 } @else {
   <div class="row">
-    <span>{{ store.selection()?.kind === 'image' ? 'Drag to move. Pull the corner to resize.' : 'Picture in the original PDF' }}</span>
+    <span>{{
+      store.selection()?.kind === 'image' ? 'Drag to move. Pull the round corner to resize.' : 'Picture in the original PDF'
+    }}</span>
     <span class="push"></span>
     <button type="button" class="btn small" (click)="store.removeSelected()">Delete picture</button>
     <button type="button" class="btn primary small" (click)="store.select(null)">Done</button>

@@ -1,0 +1,40 @@
+:host {
+  position: relative;
+  display: block;
+  flex: none;
+  background: #fff;
+  box-shadow:
+    0 1px 2px #17191f24,
+    0 8px 28px #17191f14;
+  overflow: hidden;
+}
+.layer {
+  position: absolute;
+  inset: 0;
+}
+.layer div {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  font-family: sans-serif;
+  line-height: 1.2;
+  white-space: pre;
+  color: transparent;
+  cursor: text;
+}
+.layer ::selection {
+  background: #ffd60099;
+  color: transparent;
+}
+.catch {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+.catch i {
+  position: absolute;
+  border: 2px solid var(--action);
+  background: #2340e01f;
+}

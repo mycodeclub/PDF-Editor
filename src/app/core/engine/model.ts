@@ -1,6 +1,7 @@
 /** Everything the user has done, as plain data. The original bytes are never touched, so undo is just an older snapshot. */
 export type Matrix = [number, number, number, number, number, number];
 export type RGB = [number, number, number];
+import type { Tone } from './tone';
 export type Family = 'sans' | 'serif' | 'mono';
 
 /** Only the properties the user changed; anything missing keeps the look of the original text. */
@@ -28,6 +29,8 @@ export interface TextItem {
   italic: boolean;
   size: number;
   color: RGB;
+  /** Longest row, in points. Text breaks on to a new row when it gets there. */
+  wrap?: number;
 }
 export interface ImageItem {
   id: string;
@@ -44,6 +47,8 @@ export interface PageState {
   texts: TextItem[];
   images: ImageItem[];
   removedImages: number[];
+  /** Black-and-white conversion. The page itself stays in colour until it is saved or printed. */
+  tone?: Tone;
 }
 
 /** One drawn letter. A joined letter such as "ffi" is one PageChar whose `draw` is the single joined glyph. */
@@ -58,6 +63,8 @@ export interface PageChar {
 }
 export interface Line {
   id: number;
+  /** Position in the file's own reading order. */
+  order: number;
   chars: PageChar[];
   text: string;
   box: Matrix;

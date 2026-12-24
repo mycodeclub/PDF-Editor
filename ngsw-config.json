@@ -3,6 +3,6 @@
   "index": "/index.html",
   "assetGroups": [
     { "name": "app", "installMode": "prefetch", "resources": { "files": ["/index.html", "/manifest.webmanifest", "/*.js", "/*.css", "/pdfium.wasm", "/favicon.svg"] } },
-    { "name": "fonts", "installMode": "lazy", "updateMode": "prefetch", "resources": { "files": ["/fonts/**", "/media/**", "/icons/**", "/sample.pdf"] } }
+    { "name": "fonts", "installMode": "lazy", "updateMode": "prefetch", "resources": { "files": ["/fonts/**", "/media/**", "/icons/**", "/shots/**", "/sample.pdf", "/notes.pdf"] } }
   ]
 }

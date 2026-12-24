@@ -1,5 +1,6 @@
 import { init, type WrappedPdfiumModule } from '@embedpdf/pdfium';
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, PDFRef, PDFStream, decodePDFRawStream } from '@cantoo/pdf-lib';
+import { packBits, toTone } from './tone';
 import { concat, removeOperators, type Removal } from './content-stream';
 import {
   PasswordNeeded,
@@ -54,6 +55,15 @@ interface Source {
   doc: number;
   password: string;
 }
+interface PrintPage {
+  pw: number;
+  ph: number;
+  w: number;
+  h: number;
+  bits: 1 | 8;
+  data: Uint8Array;
+  jpeg?: Uint8Array;
+}
 interface Glyph {
   ch: string;
   x: number;
@@ -85,6 +95,7 @@ interface Analysis {
 }
 
 const LIGATURES: Record<string, string> = { ff: '\ufb00', fi: '\ufb01', fl: '\ufb02', ffi: '\ufb03', ffl: '\ufb04' };
+const MAX_PRINT_PIXELS = 14_000_000; // about A3 at 200 dots per inch; A4 gets the full 300
 const TEXT = 1,
   IMAGE = 3;
 /** Scripts whose letters join or reorder. PDFium places glyphs one by one, so editing these would corrupt them. */
@@ -104,6 +115,8 @@ export class PdfEngine {
   constructor(
     private wasm: () => Promise<ArrayBuffer>,
     private fontFile: FontFiles,
+    /** Packs gray pixels as JPEG. Optional, because it needs a browser. */
+    private jpeg?: (gray: Uint8Array, w: number, h: number) => Promise<Uint8Array>,
   ) {}
 
   async start() {
@@ -195,12 +208,12 @@ export class PdfEngine {
   private fresh(src: string, index: number): PageState {
     return { id: uid(), src, index, rot: 0, lines: {}, texts: [], images: [], removedImages: [] };
   }
-  /** Lets go of every file except the one just opened. */
-  keepOnly(src: string) {
-    for (const id of [...this.sources.keys()]) if (id !== src) this.close(id);
+  /** Lets go of every file and picture that is no longer in use. */
+  keepOnly(srcs: Set<string>, assets: Set<string>) {
+    for (const id of [...this.sources.keys()]) if (!srcs.has(id)) this.close(id);
     this.cache.clear();
     this.glyphs.clear();
-    this.assets.clear();
+    for (const id of [...this.assets.keys()]) if (!assets.has(id)) this.assets.delete(id);
     this.substituted.clear();
   }
   close(src: string) {
@@ -430,6 +443,7 @@ export class PdfEngine {
             : null;
     return {
       id,
+      order: Math.min(...run.map((r) => r.i)),
       chars: list,
       text,
       w,
@@ -693,7 +707,7 @@ export class PdfEngine {
     }
     for (const t of s.texts) {
       const base = this.fallback(doc, t.family, t.bold, t.italic);
-      t.text.split('\n').forEach((row, i) => {
+      this.rows(base, t).forEach((row, i) => {
         if (!row.trim()) return;
         for (const ch of row) if (ch !== ' ' && !this.has(base, ch)) missing.add(ch);
         const [x, y] = at(t.m, 0, -i * t.size * 1.2);
@@ -728,14 +742,58 @@ export class PdfEngine {
     await this.prepare([s]);
     const doc = this.sources.get(s.src)!.doc,
       f = this.fallback(doc, t.family, t.bold, t.italic),
-      rows = t.text.split('\n');
+      rows = this.rows(f, t);
     return {
-      w: Math.max(...rows.map((r) => Array.from(r).reduce((n, c) => n + this.width(f, c, t.size), 0)), t.size),
+      w: t.wrap ?? Math.max(...rows.map((r) => Array.from(r).reduce((n, c) => n + this.width(f, c, t.size), 0)), t.size),
       h: rows.length * t.size * 1.2,
     };
   }
 
   // ---------- drawing ----------
+  /** Breaks text into rows at its wrap width, keeping the line breaks the user typed. */
+  private rows(font: number, t: TextItem): string[] {
+    const long = (s: string) => Array.from(s).reduce((n, c) => n + this.width(font, c, t.size), 0);
+    if (!t.wrap) return t.text.split('\n');
+    const limit = t.wrap,
+      out: string[] = [];
+    for (const para of t.text.split('\n')) {
+      let row = '';
+      for (let word of para.split(' ')) {
+        if (row && long(`${row} ${word}`) > limit) {
+          out.push(row);
+          row = '';
+        }
+        while (!row && word.length > 1 && long(word) > limit) {
+          // a single word longer than the row
+          let n = word.length - 1;
+          while (n > 1 && long(word.slice(0, n)) > limit) n--;
+          out.push(word.slice(0, n));
+          word = word.slice(n);
+        }
+        row = row ? `${row} ${word}` : word;
+      }
+      out.push(row);
+    }
+    return out;
+  }
+  async rowsOf(s: PageState, t: TextItem): Promise<string[]> {
+    await this.prepare([{ ...s, texts: [t] }]);
+    return this.rows(this.fallback(this.sources.get(s.src)!.doc, t.family, t.bold, t.italic), t);
+  }
+  /** How far down the page anything is drawn, in points from the top. */
+  async contentBottom(s: PageState): Promise<number> {
+    const { lines, images, toView } = this.info(s),
+      ends = [0];
+    const low = (m: Matrix, ...pts: [number, number][]) => ends.push(...pts.map(([x, y]) => at(toView, ...at(m, x, y))[1]));
+    for (const l of lines) if (s.lines[l.id]?.text !== '') low(l.box, [0, 0], [l.w, 0]);
+    for (const i of [...images.filter((q) => !s.removedImages.includes(q.idx)), ...s.images]) low(i.m, [0, 0], [1, 0], [0, 1], [1, 1]);
+    for (const t of s.texts) {
+      const { h } = await this.measure(s, t);
+      low(t.m, [0, t.size - h]);
+    }
+    return Math.max(...ends);
+  }
+
   async render(s: PageState, scale: number): Promise<Bitmap> {
     await this.prepare([s]);
     return this.renderNow(s, scale);
@@ -750,7 +808,12 @@ export class PdfEngine {
         for (const i of removedObjs) this.p.FPDFPageObj_SetIsActive(before.texts[i], false);
         for (const i of s.removedImages) this.p.FPDFPageObj_SetIsActive(before.images[i], false);
       }
-      return this.paint(page, this.size(s), s.rot, scale);
+      const bmp = this.paint(page, this.size(s), s.rot, scale);
+      if (s.tone) {
+        const gray = toTone(bmp.data, bmp.w, bmp.h, s.tone);
+        for (let i = 0; i < gray.length; i++) bmp.data.fill(gray[i], i * 4, i * 4 + 3);
+      }
+      return bmp;
     } finally {
       this.p.FPDF_ClosePage(page);
     }
@@ -834,7 +897,7 @@ export class PdfEngine {
       this.dropFonts(doc);
       pages.forEach((s, i) => {
         removals.push(null);
-        if (!edited(s) && !s.rot) return;
+        if (s.tone || (!edited(s) && !s.rot)) return; // converted pages are replaced as a whole below
         const page = P.FPDF_LoadPage(doc, i);
         if (edited(s)) {
           const before = this.objects(page),
@@ -859,13 +922,23 @@ export class PdfEngine {
         P.FPDF_ClosePage(page);
       });
       const out = this.save(doc);
-      return removals.some((r) => r) || this.fonts.size ? await cut(out, removals) : out;
+      const toned = pages.map((s) => (s.tone ? () => this.printPage(s) : null));
+      return removals.some((r) => r) || toned.some((t) => t) || this.fonts.size ? await cut(out, removals, toned) : out;
     } finally {
       this.dropFonts(doc);
       P.FPDF_CloseDocument(doc);
       this.free(ptr);
       this.glyphs.clear();
     }
+  }
+  /** A converted page at printer sharpness, as true 8-bit gray, or 1 bit per pixel for black and white. */
+  private async printPage(s: PageState): Promise<PrintPage> {
+    const { w: pw, h: ph } = this.size(s),
+      scale = Math.min(300 / 72, Math.sqrt(MAX_PRINT_PIXELS / (pw * ph)));
+    const { data, w, h } = this.renderNow({ ...s, tone: undefined }, scale),
+      gray = toTone(data, w, h, s.tone!);
+    if (s.tone === 'mono') return { pw, ph, w, h, bits: 1, data: packBits(gray, w, h) };
+    return { pw, ph, w, h, bits: 8, data: gray, jpeg: await this.jpeg?.(gray, w, h) };
   }
   private dropFonts(doc: number) {
     for (const [k, f] of this.fonts)
@@ -881,7 +954,7 @@ export class PdfEngine {
       out: PageCheck[] = [],
       scale = 2;
     pages.forEach((s, i) => {
-      if (!edited(s)) return;
+      if (!edited(s) || s.tone) return;
       const page = this.p.FPDF_LoadPage(doc, i),
         size = this.size(s);
       const got = this.paint(page, size, 0, scale);
@@ -906,7 +979,7 @@ export const fontFileName = (f: Family, b: boolean, i: boolean) =>
   `Liberation${{ sans: 'Sans', serif: 'Serif', mono: 'Mono' }[f]}-${b ? (i ? 'BoldItalic' : 'Bold') : i ? 'Italic' : 'Regular'}.ttf`;
 
 /** Final step: take the removed operators out of the saved file, touching only those pages' content. */
-async function cut(bytes: Uint8Array, removals: (Removal | null)[]): Promise<Uint8Array> {
+async function cut(bytes: Uint8Array, removals: (Removal | null)[], toned: ((() => Promise<PrintPage>) | null)[]): Promise<Uint8Array> {
   const pdf = await PDFDocument.load(bytes, { updateMetadata: false }),
     ctx = pdf.context;
   removals.forEach((r, i) => {
@@ -925,6 +998,8 @@ async function cut(bytes: Uint8Array, removals: (Removal | null)[]): Promise<Uin
     };
     node.set(PDFName.of('Contents'), ctx.register(ctx.flateStream(removeOperators(concat(parts), r, isImage))));
   });
+  for (const [i, make] of toned.entries()) if (make) replacePage(pdf, i, await make());
+  sweep(pdf);
   // Added fonts are written raw by PDFium; compress them.
   for (const [ref, o] of ctx.enumerateIndirectObjects()) {
     if (o instanceof PDFRawStream && !o.dict.has(PDFName.of('Filter')) && o.contents.length > 4096) {
@@ -936,3 +1011,51 @@ async function cut(bytes: Uint8Array, removals: (Removal | null)[]): Promise<Uin
   return pdf.save({ useObjectStreams: true, updateFieldAppearances: false } as never);
 }
 const decodeName = (s: string) => s.replace(/#([0-9a-fA-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+
+/** Swaps everything on a page for one picture of it. */
+function replacePage(pdf: PDFDocument, index: number, p: PrintPage) {
+  const ctx = pdf.context,
+    node = pdf.getPage(index).node,
+    common = { Type: 'XObject', Subtype: 'Image', Width: p.w, Height: p.h };
+  let image: PDFStream = ctx.flateStream(p.bits === 1 ? p.data : upRows(p.data, p.w, p.h), {
+    ...common,
+    ColorSpace: 'DeviceGray',
+    BitsPerComponent: p.bits,
+    ...(p.bits === 8 ? { DecodeParms: { Predictor: 15, Colors: 1, BitsPerComponent: 8, Columns: p.w } } : {}),
+  });
+  // Photos are far smaller as JPEG; drawings and text are smaller, and exact, as they are.
+  if (p.jpeg && p.jpeg.length < image.getContentsSize() * 0.5)
+    image = ctx.stream(p.jpeg, { ...common, ColorSpace: 'DeviceRGB', BitsPerComponent: 8, Filter: 'DCTDecode' });
+  for (const key of ['CropBox', 'BleedBox', 'TrimBox', 'ArtBox', 'Annots', 'StructParents', 'Group']) node.delete(PDFName.of(key));
+  node.set(PDFName.of('MediaBox'), ctx.obj([0, 0, p.pw, p.ph]));
+  node.set(PDFName.of('CropBox'), ctx.obj([0, 0, p.pw, p.ph]));
+  node.set(PDFName.of('Rotate'), ctx.obj(0));
+  node.set(PDFName.of('Resources'), ctx.obj({ XObject: { Page: ctx.register(image) } }));
+  node.set(PDFName.of('Contents'), ctx.register(ctx.flateStream(`q ${p.pw} 0 0 ${p.ph} 0 0 cm /Page Do Q`)));
+}
+/** PNG "up" filter: stores each row as its difference from the one above, which packs far better. */
+function upRows(gray: Uint8Array, w: number, h: number): Uint8Array {
+  const out = new Uint8Array((w + 1) * h);
+  for (let y = 0, i = 0, o = 0; y < h; y++) {
+    out[o++] = 2;
+    for (let x = 0; x < w; x++, i++) out[o++] = y ? gray[i] - gray[i - w] : gray[i];
+  }
+  return out;
+}
+/** Drops everything the finished file no longer refers to, so removed content is really gone. */
+function sweep(pdf: PDFDocument) {
+  const ctx = pdf.context,
+    seen = new Set<string>(),
+    todo: unknown[] = Object.values(ctx.trailerInfo);
+  while (todo.length) {
+    const o = todo.pop();
+    if (o instanceof PDFRef) {
+      if (seen.has(o.toString())) continue;
+      seen.add(o.toString());
+      todo.push(ctx.lookup(o));
+    } else if (o instanceof PDFStream) todo.push(o.dict);
+    else if (o instanceof PDFDict) todo.push(...o.values());
+    else if (o instanceof PDFArray) todo.push(...o.asArray());
+  }
+  for (const [ref] of ctx.enumerateIndirectObjects()) if (!seen.has(ref.toString())) ctx.delete(ref);
+}

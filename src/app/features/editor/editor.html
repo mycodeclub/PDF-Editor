@@ -1,57 +1,130 @@
 <header>
-  <a class="brand" routerLink="/" [attr.aria-label]="product.name + ' home'">{{ product.name }}</a>
-  <span class="file" [title]="store.fileName()">{{ store.fileName() }}</span>
-  <div class="group" role="toolbar" aria-label="Edit">
-    <button type="button" class="tool only-small" (click)="railOpen.set(!railOpen())" [attr.aria-expanded]="railOpen()" aria-label="Pages">
+  <a class="brand" routerLink="/" [attr.aria-label]="product.name + ' home'"
+    ><img src="favicon.svg" alt="" width="28" height="28" /><span>{{ product.name }}</span></a
+  >
+  <input
+    #name
+    class="file"
+    aria-label="File name"
+    [value]="store.fileName()"
+    (change)="store.fileName.set(name.value.trim() || store.fileName())"
+  />
+  <div class="group" role="toolbar" aria-label="Tools">
+    <button
+      type="button"
+      class="tool pages"
+      (click)="railOpen.set(!railOpen())"
+      [attr.aria-expanded]="railOpen()"
+      title="Pages"
+      aria-label="Pages"
+    >
       <app-icon name="pages" />
     </button>
-    <button type="button" class="tool" (click)="store.undo()" [disabled]="!store.canUndo()" title="Undo" aria-label="Undo">
-      <app-icon name="undo" />
-    </button>
-    <button type="button" class="tool" (click)="store.redo()" [disabled]="!store.canRedo()" title="Redo" aria-label="Redo">
-      <app-icon name="redo" />
-    </button>
-    <button type="button" class="tool wide" (click)="store.addText(store.currentPage())" aria-label="Add text">
-      <app-icon name="text" /><span>Add text</span>
-    </button>
-    <button type="button" class="tool wide" (click)="pictures.click()" aria-label="Add image">
-      <app-icon name="image" /><span>Add image</span>
+    @if (!store.reading()) {
+      <button type="button" class="tool" (click)="store.undo()" [disabled]="!store.canUndo()" title="Undo" aria-label="Undo">
+        <app-icon name="undo" />
+      </button>
+      <button type="button" class="tool" (click)="store.redo()" [disabled]="!store.canRedo()" title="Redo" aria-label="Redo">
+        <app-icon name="redo" />
+      </button>
+      <button type="button" class="tool wide" (click)="store.addText(store.currentPage())" title="Add text" aria-label="Add text">
+        <app-icon name="text" /><span>Text</span>
+      </button>
+      <button type="button" class="tool wide" (click)="pictures.click()" title="Add image" aria-label="Add image">
+        <app-icon name="image" /><span>Image</span>
+      </button>
+    }
+    @if (!store.reference()) {
+      <button
+        type="button"
+        class="tool wide"
+        (click)="other.click()"
+        title="Open another PDF beside this one"
+        aria-label="Open another PDF beside this one"
+      >
+        <app-icon name="beside" /><span>Side by side</span>
+      </button>
+    }
+    <button type="button" class="tool wide" (click)="toning.set(true)" title="Black and white" aria-label="Black and white">
+      <app-icon name="contrast" /><span>Black &amp; white</span>
     </button>
     <button type="button" class="tool wide" (click)="store.print()" [disabled]="!!store.busy()" title="Print" aria-label="Print">
       <app-icon name="print" /><span>Print</span>
     </button>
   </div>
-  <button type="button" class="btn primary save" (click)="store.save()" [disabled]="!!store.busy()">
-    <app-icon name="save" /> <span>Save PDF</span>
+  @if (!store.reference()) {
+    <div class="mode" role="group" aria-label="Mode">
+      <button type="button" [attr.aria-pressed]="!store.reading()" (click)="setReading(false)">Edit</button>
+      <button type="button" [attr.aria-pressed]="store.reading()" (click)="setReading(true)">Read</button>
+    </div>
+  }
+  <button type="button" class="btn primary save" (click)="store.save()" [disabled]="!!store.busy()" aria-label="Save PDF">
+    <app-icon name="save" /><span>Save</span>
   </button>
 </header>
 
-<div class="body">
-  <app-page-rail [class.open]="railOpen()" (goTo)="goTo($event)" (insertPdf)="chooseInsert($event, docs)" />
-  <!-- Clicking empty space clears the selection; Escape does the same from the keyboard. -->
-  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
-  <main
-    #stage
-    #drop="dropFiles"
-    (appDropFiles)="dropped($event)"
-    appDropFiles
-    (scroll)="track()"
-    (click)="store.select(null)"
-    [class.dropping]="drop.active()"
-  >
-    @for (p of store.pages(); track p.id; let i = $index) {
-      <app-page-view [page]="p" [number]="i + 1" [width]="widths().get(p.id)!" [attr.data-id]="p.id" />
-    }
-  </main>
-  <div class="zoom" role="toolbar" aria-label="Zoom">
-    <button type="button" class="tool" (click)="zoomBy(1 / 1.25)" aria-label="Zoom out"><app-icon name="minus" /></button>
-    <button type="button" class="tool pct" (click)="zoom.set(1)" aria-label="Reset zoom">{{ (zoom() * 100).toFixed(0) }}%</button>
-    <button type="button" class="tool" (click)="zoomBy(1.25)" aria-label="Zoom in"><app-icon name="plus" /></button>
-  </div>
-  @if (store.selection()) {
-    <app-inspector />
+<div class="body" [class.split]="store.reference()" [class.show-ref]="store.reference() && side() === 'ref'">
+  @if (store.reference(); as r) {
+    <div class="sides" role="group" aria-label="Which side to show">
+      <button type="button" [attr.aria-pressed]="side() === 'ref'" (click)="side.set('ref')">Reading</button>
+      <button type="button" [attr.aria-pressed]="side() === 'doc'" (click)="side.set('doc')">My PDF</button>
+    </div>
   }
+  <app-page-rail [class.open]="railOpen()" (goTo)="goTo($event)" (insertPdf)="chooseInsert($event)" />
+  @if (store.reference(); as r) {
+    <app-reader class="ref" [pages]="r.pages">
+      <b class="ref-name" [title]="r.name">{{ r.name }}</b>
+      <button type="button" class="tool" (click)="other.click()" title="Read another PDF" aria-label="Read another PDF">
+        <app-icon name="open" />
+      </button>
+      <button type="button" class="tool" (click)="store.closeReference()" title="Close this side" aria-label="Close this side">
+        <app-icon name="close" />
+      </button>
+    </app-reader>
+  }
+  <div class="work">
+    @if (store.reading()) {
+      <app-reader [pages]="store.pages()" [alone]="true" />
+    } @else {
+      <!-- Clicking empty space clears the selection; Escape does the same from the keyboard. -->
+      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+      <main
+        #stage
+        #drop="dropFiles"
+        (appDropFiles)="dropped($event)"
+        appDropFiles
+        (scroll)="track()"
+        (click)="store.select(null)"
+        [class.dropping]="drop.active()"
+      >
+        @for (p of store.pages(); track p.id; let i = $index) {
+          <app-page-view [page]="p" [number]="i + 1" [width]="widths().get(p.id)!" [attr.data-id]="p.id" />
+        }
+        @if (empty()) {
+          <p class="start">
+            {{
+              store.reference()
+                ? 'Select text or capture a graph on the other side, and it lands here.'
+                : 'Add text or an image, or press Ctrl+V to paste.'
+            }}
+          </p>
+        }
+      </main>
+      <div class="zoom" role="toolbar" aria-label="Zoom">
+        <button type="button" class="tool" (click)="zoomBy(1 / 1.25)" aria-label="Zoom out"><app-icon name="minus" /></button>
+        <button type="button" class="tool pct" (click)="zoom.set(1)" aria-label="Reset zoom">{{ (zoom() * 100).toFixed(0) }}%</button>
+        <button type="button" class="tool" (click)="zoomBy(1.25)" aria-label="Zoom in"><app-icon name="plus" /></button>
+      </div>
+      @if (store.selection()) {
+        <app-inspector />
+      }
+    }
+  </div>
 </div>
+@if (toning()) {
+  <app-tone-dialog (closed)="toning.set(false)" />
+}
 
 <input #pictures type="file" accept="image/*" multiple hidden (change)="picked(pictures)" />
 <input #docs type="file" accept="application/pdf,.pdf" multiple hidden (change)="picked(docs)" />
+<input #other type="file" accept="application/pdf,.pdf" hidden (change)="readBeside(other)" />

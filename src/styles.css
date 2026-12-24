@@ -1,6 +1,7 @@
 :root {
-  --ink: #14213d;
-  --soft: #566078;
+  --ink: #17191f;
+  --action: #2340e0;
+  --soft: #565c69;
   --mark: #d0321a;
   --desk: #e6e9ee;
   --panel: #f3f5f8;
@@ -23,7 +24,7 @@ body {
     sans-serif;
 }
 :focus-visible {
-  outline: 2px solid var(--mark);
+  outline: 2px solid var(--action);
   outline-offset: 2px;
 }
 .btn {
@@ -46,12 +47,12 @@ body {
   border-color: var(--ink);
 }
 .btn.primary {
-  border-color: var(--ink);
-  background: var(--ink);
+  border-color: var(--action);
+  background: var(--action);
   color: #fff;
 }
 .btn.primary:hover {
-  background: #22345c;
+  background: #1a31b4;
 }
 .btn.small {
   font-size: 15px;

@@ -46,7 +46,7 @@ export class PageView {
     loader: async ({ params: p }) =>
       new Map(await Promise.all(p.texts.map(async (t) => [t.id, await this.store.engine()!.measure(p, t)] as const))),
   });
-  private drag: { x: number; y: number; m: Matrix; size: number; mode: 'move' | 'resize'; h: Handle } | null = null;
+  private drag: { x: number; y: number; m: Matrix; size: number; wrap?: number; mode: 'move' | 'resize'; h: Handle } | null = null;
 
   protected readonly handles = computed<Handle[]>(() => {
     const p = this.page(),
@@ -152,7 +152,15 @@ export class PageView {
     const item = this.item(h);
     if (!item) return;
     (e.target as Element).setPointerCapture(e.pointerId);
-    this.drag = { x: e.clientX, y: e.clientY, m: item.m, size: 'size' in item ? item.size : 0, mode, h };
+    this.drag = {
+      x: e.clientX,
+      y: e.clientY,
+      m: item.m,
+      size: 'size' in item ? item.size : 0,
+      wrap: 'wrap' in item ? item.wrap : undefined,
+      mode,
+      h,
+    };
   }
   protected dragTo(e: PointerEvent) {
     const d = this.drag;
@@ -188,7 +196,9 @@ export class PageView {
   private resize(d: NonNullable<typeof this.drag>, dx: number) {
     const k = Math.max(0.05, 1 + dx / (d.h.w / this.scale())),
       m = d.m;
-    if (d.h.kind === 'text') this.change(d.h, { size: Math.min(400, Math.max(4, Math.round(d.size * k * 2) / 2)) });
+    // Wrapped text gets a wider or narrower column; other text gets bigger or smaller.
+    if (d.wrap) this.change(d.h, { wrap: Math.max(30, d.wrap + dx) });
+    else if (d.h.kind === 'text') this.change(d.h, { size: Math.min(400, Math.max(4, Math.round(d.size * k * 2) / 2)) });
     else {
       // keep the top left corner still and the proportions unchanged
       const [x, y] = at(m, 0, 1);

@@ -1,51 +1,136 @@
 <div class="page" #drop="dropFiles" (appDropFiles)="dropped($event)" appDropFiles [class.dropping]="drop.active()">
-  <header>
-    <span class="name">{{ product.name }}</span>
-    <nav aria-label="On this page">
-      <a href="#features">Features</a><a href="#privacy">Privacy</a><a href="#questions">Questions</a>
-      <a [href]="product.source" rel="noopener">Source code</a>
-    </nav>
-  </header>
+  <div class="hero">
+    <header class="in">
+      <span class="name"><img src="favicon.svg" alt="" width="34" height="34" />{{ product.name }}</span>
+      <nav aria-label="On this page">
+        <a href="#study">For students</a><a href="#printing">Printing</a><a href="#editing">Editing</a><a href="#questions">Questions</a>
+      </nav>
+    </header>
+    <section class="in top">
+      <h1>Read, edit and make PDFs, all in one place</h1>
+      <p class="lead">
+        Read your study material, build your own PDF from the best parts, and print it clearly in black and white. Free, with no sign-up,
+        and your files stay on your device.
+      </p>
+      <div class="starts">
+        <button type="button" (click)="choose(file, 'edit')">
+          <app-icon name="text" /><b>Open a PDF</b><span>Read it, edit it or print it</span>
+        </button>
+        <button type="button" (click)="choose(file, 'study')">
+          <app-icon name="beside" /><b>Take notes from a PDF</b><span>Your book and your notes, side by side</span>
+        </button>
+        <button type="button" (click)="create()">
+          <app-icon name="plus" /><b>Create a new PDF</b><span>Start with a blank page</span>
+        </button>
+      </div>
+      <p class="note">
+        Nothing to hand? <button type="button" class="link" (click)="sample('study')">Try it with sample physics notes</button>
+        @if (store.isOpen()) {
+          or <button type="button" class="link" (click)="resume()">go back to {{ store.fileName() }}</button>
+        }
+      </p>
+    </section>
+    <figure class="in window">
+      <img
+        src="shots/notes.webp"
+        width="1360"
+        height="800"
+        alt="The app with a physics chapter on the left and a student’s own notes on the right, holding a copied sentence, a captured graph and a typed note"
+      />
+    </figure>
+  </div>
 
   <main>
-    <section class="hero">
-      <h1>Edit the PDF. Keep the page.</h1>
+    <section id="study" class="in study">
       <div>
-        <p class="lead">
-          Fix a date, change a price, add a signature or remove a page, right in your browser. What you don’t touch stays exactly where it
-          was.
+        <h2>Turn a long chapter into your own notes</h2>
+        <p>
+          Keep the book open on one side and your own PDF on the other. Take what matters, add your own words, and save it as a new file.
         </p>
-        <div class="cta">
-          <button type="button" class="btn primary big" (click)="file.click()">Open a PDF</button>
-          <button type="button" class="btn big" (click)="sample()">Open the sample</button>
-        </div>
-        <p class="note">
-          Free, with no account and no upload. You can also drop a PDF anywhere here.
-          @if (store.isOpen()) {
-            <button type="button" class="link" (click)="resume()">Go back to {{ store.fileName() }}</button>
+        <div class="steps" role="group" aria-label="How note taking works">
+          @for (s of steps; track s.title; let i = $index) {
+            <button type="button" [attr.aria-pressed]="step() === i" (click)="step.set(i)">
+              <b>{{ s.title }}</b><span>{{ s.text }}</span>
+            </button>
           }
-        </p>
+        </div>
+        <button type="button" class="btn primary big" (click)="choose(file, 'study')">Take notes from a PDF</button>
+      </div>
+      <figure class="crop"><img [src]="steps[step()].image" width="900" height="760" [alt]="steps[step()].alt" loading="lazy" /></figure>
+    </section>
+
+    <section id="printing" class="print">
+      <div class="in">
+        <div class="say">
+          <h2>Colour notes that print properly in black and white</h2>
+          <p>
+            Ordinary gray printing turns coloured panels into dark blocks, and yellow or orange text almost disappears. Clear gray whitens
+            the page and darkens the words, so everything stays readable.
+          </p>
+          <p>Convert the whole PDF or only the pages you choose. Plain 8-bit gray and pure black and white are there too.</p>
+          <figure class="ink">
+            <figcaption>Black ink used on this page</figcaption>
+            <ul>
+              @for (t of ink; track t.name) {
+                <li>
+                  <span>{{ t.name }}</span><i [style.width.%]="(t.share / ink[0].share) * 100"></i><b>{{ t.share.toFixed(1) }}%</b>
+                </li>
+              }
+            </ul>
+          </figure>
+        </div>
+        <figure class="compare" [style.--at.%]="split()">
+          <img
+            src="shots/print-gray.webp"
+            width="900"
+            height="1000"
+            alt="A colour page in ordinary gray: dark header, faint orange text"
+            loading="lazy"
+          />
+          <img
+            src="shots/print-clear.webp"
+            width="900"
+            height="1000"
+            alt="The same page in clear gray: light header, dark text"
+            loading="lazy"
+          />
+          <span class="tag l">Clear gray</span><span class="tag r">Ordinary gray</span>
+          <input
+            #r
+            type="range"
+            min="0"
+            max="100"
+            [value]="split()"
+            (input)="split.set(+r.value)"
+            aria-label="Compare clear gray with ordinary gray"
+          />
+        </figure>
       </div>
     </section>
 
-    <section class="demo" aria-labelledby="demo-title">
-      <h2 id="demo-title">Try it on this letter</h2>
-      <p>
-        This is the real editor, not a video. Change something and watch the graph beside the page: it shows how much of each row changed,
-        from the top of the letter to the bottom.
+    <section id="editing" class="in">
+      <h2>Fix a PDF without breaking its layout</h2>
+      <p class="wide">
+        Click a line and type. The rest of the page doesn’t move. Try it on this letter: the graph shows how much of each row your change
+        touched.
       </p>
       @defer (on viewport; prefetch on idle) {
         <app-live-demo />
       } @placeholder {
         <div class="hold"></div>
       }
+      <p class="proof">
+        <b>{{ total }} test edits, no stray changes.</b> Before each release, an automatic test edits every editable line in PDFs from
+        LaTeX, Chrome, LibreOffice and ReportLab, and checks that no pixel outside the line has moved.
+      </p>
     </section>
 
-    <section id="features">
-      <h2>What you can do</h2>
+    <section class="in">
+      <h2>Everything in the box</h2>
       <div class="features">
         @for (f of features; track f.title) {
           <div>
+            <app-icon [name]="f.icon" />
             <h3>{{ f.title }}</h3>
             <p>{{ f.text }}</p>
           </div>
@@ -53,41 +138,17 @@
       </div>
     </section>
 
-    <section class="tests">
-      <div>
-        <h2>Tested one line at a time</h2>
+    <section id="privacy" class="private">
+      <div class="in">
+        <h2>Your files stay with you</h2>
         <p>
-          PDFs made by different programs store their text differently. Before each release, an automatic test edits every editable line in
-          four sample files, in five ways, and compares the finished page with the original.
-        </p>
-        <p>
-          <b>{{ total }} edits, and none changed a pixel outside the edited line.</b> The test files and the test itself are in the source
-          code.
+          There is no upload, because there is no server to upload to. Your own laptop or phone does the work, and the page is set to block
+          sending data to other websites. After your first visit, it can work without internet.
         </p>
       </div>
-      <figure>
-        <figcaption>Edits tested, by the program that made the PDF</figcaption>
-        <ul>
-          @for (t of tests; track t.name) {
-            <li>
-              <span>{{ t.name }}</span><i [style.width.%]="(t.edits / 90) * 100"></i><b>{{ t.edits }}</b>
-            </li>
-          }
-        </ul>
-      </figure>
     </section>
 
-    <section id="privacy" class="private">
-      <h2>Your file never leaves your device</h2>
-      <ol>
-        <li><b>You open a PDF</b><span>The browser reads it from your laptop or phone.</span></li>
-        <li><b>You edit it</b><span>Your own processor does the work. There is no server behind this site.</span></li>
-        <li><b>You save a copy</b><span>It goes straight to your downloads. Your original file isn’t changed.</span></li>
-      </ol>
-      <p>The page is also set to block sending data to other websites. After the first visit, it can work without internet.</p>
-    </section>
-
-    <section id="questions" class="faq">
+    <section id="questions" class="in faq">
       <h2>Questions</h2>
       <div>
         @for (q of questions; track q.ask) {
@@ -98,18 +159,16 @@
         }
       </div>
     </section>
-
-    <section class="last">
-      <h2>Have a PDF to fix?</h2>
-      <button type="button" class="btn primary big" (click)="file.click()">Open a PDF</button>
-    </section>
   </main>
 
   <footer>
-    <p>
-      Created by <b>{{ product.creator.name }}</b>, <a [href]="'tel:+91' + product.creator.phone">{{ product.creator.phone }}</a>
-    </p>
-    <p>{{ product.creator.intro }}</p>
+    <div class="in">
+      <p>{{ product.name }} is free and <a [href]="product.source" rel="noopener">open source</a>.</p>
+      <p>
+        Created by {{ product.creator.name }}, <a [href]="'tel:+91' + product.creator.phone">{{ product.creator.phone }}</a>.
+        {{ product.creator.intro }}
+      </p>
+    </div>
   </footer>
 </div>
 <input #file type="file" accept="application/pdf,.pdf" hidden (change)="picked(file)" />

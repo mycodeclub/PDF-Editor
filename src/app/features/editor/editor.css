@@ -7,12 +7,15 @@
 header {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 8px 16px;
+  gap: 12px;
+  padding: 8px 14px;
   background: #fff;
   border-bottom: 1px solid var(--line);
 }
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
   font-weight: 750;
   font-size: 18px;
   letter-spacing: -0.02em;
@@ -22,17 +25,56 @@ header {
 }
 .file {
   flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 60px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
   color: var(--soft);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.file:hover,
+.file:focus {
+  border-color: var(--line-strong);
+  color: var(--ink);
 }
 .group {
   display: flex;
   gap: 2px;
 }
-.only-small {
+.pages {
+  display: none;
+}
+.mode button,
+.sides button {
+  font: inherit;
+}
+.mode,
+.sides {
+  display: flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: #e9ebf1;
+}
+.mode button,
+.sides button {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+.mode [aria-pressed='true'],
+.sides [aria-pressed='true'] {
+  background: #fff;
+  box-shadow: 0 1px 3px #17191f33;
+}
+.sides {
   display: none;
 }
 .body {
@@ -41,8 +83,41 @@ header {
   grid-template-columns: 216px minmax(0, 1fr);
   min-height: 0;
 }
+.body.split {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
 app-page-rail {
   border-right: 1px solid var(--line);
+}
+.split app-page-rail {
+  display: none;
+  position: absolute;
+  inset: 0 auto 0 50%;
+  z-index: 3;
+  width: 216px;
+  box-shadow: 0 0 40px #17191f40;
+}
+.split app-page-rail.open {
+  display: flex;
+}
+:host:has(.split) .pages {
+  display: inline-flex;
+}
+.ref {
+  border-right: 3px solid var(--ink);
+}
+.ref-name {
+  flex: 0 1 auto;
+  min-width: 40px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.work {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
 }
 main {
   display: flex;
@@ -52,10 +127,24 @@ main {
   overflow: auto;
   padding: 32px 12px 220px;
   scroll-padding-top: 24px;
+  min-width: 0;
 }
 main.dropping {
   outline: 3px dashed var(--mark);
   outline-offset: -12px;
+}
+.start {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(320px, 70%);
+  margin: 0;
+  text-align: center;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--soft);
+  pointer-events: none;
 }
 .zoom {
   position: absolute;
@@ -73,39 +162,81 @@ main.dropping {
 }
 app-inspector {
   position: absolute;
-  left: calc(216px + (100% - 216px) / 2);
+  left: 16px;
+  right: 16px;
   bottom: 20px;
-  width: min(920px, calc(100% - 216px - 32px));
-  transform: translateX(-50%);
+  max-width: 920px;
+  margin: 0 auto;
+}
+@media (max-width: 1240px) {
+  .wide span {
+    display: none;
+  }
 }
 @media (max-width: 760px) {
   header {
+    flex-wrap: wrap;
     gap: 4px;
     padding: 6px 8px;
   }
-  .brand,
-  .file,
-  .wide span,
-  .save span {
+  .brand span,
+  .file {
     display: none;
   }
   .group {
-    flex: 1;
+    order: 5;
+    width: 100%;
     justify-content: space-between;
   }
-  .only-small {
+  .pages {
     display: inline-flex;
   }
-  .body {
+  .mode {
+    margin: 0 auto;
+  }
+  .save {
+    margin-left: auto;
+  }
+  .body,
+  .body.split {
     grid-template-columns: minmax(0, 1fr);
   }
-  app-page-rail {
+  .body.split {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .sides {
+    display: flex;
+    margin: 6px 8px;
+  }
+  .sides button {
+    flex: 1;
+  }
+  .ref,
+  .work {
+    grid-column: 1;
+  }
+  .split .work {
+    grid-row: 2;
+  }
+  .split .ref {
+    grid-row: 2;
+    border: 0;
+    display: none;
+  }
+  .show-ref .ref {
+    display: grid;
+  }
+  .show-ref .work {
+    display: none;
+  }
+  app-page-rail,
+  .split app-page-rail {
     display: none;
     position: absolute;
     inset: 0 auto 0 0;
-    z-index: 2;
+    z-index: 3;
     width: 216px;
-    box-shadow: 0 0 40px #14213d40;
+    box-shadow: 0 0 40px #17191f40;
   }
   app-page-rail.open {
     display: flex;
@@ -118,7 +249,5 @@ app-inspector {
     left: 8px;
     right: 8px;
     bottom: 8px;
-    width: auto;
-    transform: none;
   }
 }

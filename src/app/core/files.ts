@@ -65,3 +65,53 @@ export async function toJpeg(page: Bitmap): Promise<Blob> {
   if (!blob) throw new Error('This page is too large to print on this device. Save the PDF and print the saved file.');
   return blob;
 }
+
+/** Packs gray pixels as a JPEG, for pages with photos. */
+export async function grayJpeg(gray: Uint8Array, w: number, h: number): Promise<Uint8Array> {
+  const data = new Uint8ClampedArray(gray.length * 4);
+  for (let i = 0; i < gray.length; i++) {
+    data.fill(gray[i], i * 4, i * 4 + 3);
+    data[i * 4 + 3] = 255;
+  }
+  return readBytes(await toJpeg({ data, w, h }));
+}
+
+/** Copied PDF text comes one row at a time. Joins the rows back into sentences, but keeps list items apart. */
+export function tidyText(raw: string): string {
+  return raw
+    .replace(/\r/g, '')
+    .split('\n')
+    .map((r) => r.trim())
+    .filter(Boolean)
+    .reduce((all, row) => {
+      if (!all) return row;
+      if (/^([•◦▪‣–*-]|\d{1,2}[.)])\s/.test(row)) return `${all}\n${row}`;
+      return /[a-z]-$/.test(all) && /^[a-z]/.test(row) ? all.slice(0, -1) + row : `${all} ${row}`;
+    }, '');
+}
+
+/** Reads "1, 3-5" as page numbers from 1 to `count`. Returns null if any part makes no sense. */
+export function parsePages(text: string, count: number): number[] | null {
+  const pages = new Set<number>();
+  for (const part of text
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean)) {
+    const m = /^(\d+)(?:\s*[-–]\s*(\d+))?$/.exec(part);
+    if (!m) return null;
+    const from = +m[1],
+      to = +(m[2] ?? m[1]);
+    if (from < 1 || to > count || from > to) return null;
+    for (let i = from; i <= to; i++) pages.add(i);
+  }
+  return pages.size ? [...pages].sort((a, b) => a - b) : null;
+}
+
+/** Cuts a box out of a drawn page. */
+export async function toPng(page: Bitmap, x: number, y: number, w: number, h: number): Promise<Blob> {
+  const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(w), height: Math.round(h) });
+  canvas.getContext('2d')!.putImageData(new ImageData(page.data, page.w, page.h), -Math.round(x), -Math.round(y));
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done));
+  if (!blob) throw new Error('This area could not be captured.');
+  return blob;
+}

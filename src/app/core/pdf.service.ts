@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { grayJpeg } from './files';
 import type { PdfEngine } from './engine/engine';
 
 /** Loads the PDF engine once, on first use, so the landing page stays light. */
@@ -18,6 +19,7 @@ export class PdfService {
     const engine = new PdfEngine(
       () => fetchAsset('pdfium.wasm'),
       async (name) => new Uint8Array(await fetchAsset(`fonts/${name}`)),
+      grayJpeg,
     );
     await engine.start();
     return engine;

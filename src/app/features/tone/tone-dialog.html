@@ -1,0 +1,51 @@
+<dialog #box (close)="closed.emit()" aria-labelledby="tone-title">
+  <form (submit)="$event.preventDefault(); apply()">
+    <h2 id="tone-title">Black and white</h2>
+    <p>This is how page {{ number() }} would print. Nothing is lost: you can switch back to colour at any time before saving.</p>
+    <div class="choices">
+      @for (c of choices(); track c.name) {
+        <label [class.on]="picked() === c.tone">
+          <input type="radio" name="tone" [checked]="picked() === c.tone" (change)="picked.set(c.tone)" />
+          <span class="shot">
+            @if (c.url) {
+              <img [src]="c.url" alt="" />
+            }
+          </span>
+          <b>{{ c.name }}</b>
+          <span>{{ c.about }}</span>
+          @if (c.ink !== null) {
+            <span class="ink"><i [style.width.%]="(c.ink / most()) * 100"></i></span>
+            <span class="amount">Black ink on {{ c.ink.toFixed(1) }}% of the page</span>
+          }
+        </label>
+      }
+    </div>
+    <fieldset>
+      <legend>Pages to change</legend>
+      <label><input type="radio" name="scope" [checked]="scope() === 'all'" (change)="scope.set('all')" /> All pages</label>
+      <label
+        ><input type="radio" name="scope" [checked]="scope() === 'this'" (change)="scope.set('this')" /> Only page {{ number() }}</label
+      >
+      <label><input type="radio" name="scope" [checked]="scope() === 'some'" (change)="scope.set('some')" /> These pages</label>
+      <input
+        #r
+        class="range"
+        aria-label="Page numbers"
+        placeholder="1, 3-5"
+        [value]="range()"
+        (focus)="scope.set('some')"
+        (input)="range.set(r.value)"
+      />
+      @if (scope() === 'some' && range() && !pages()) {
+        <span class="wrong">Use numbers from 1 to {{ store.pages().length }}, such as 1, 3-5.</span>
+      }
+    </fieldset>
+    <p class="note">Converted pages are saved as sharp 300 dpi pictures, so their text can’t be selected in the saved copy.</p>
+    <div class="end">
+      <button type="button" class="btn" (click)="box.close()">Cancel</button>
+      <button class="btn primary" [disabled]="!pages()">
+        Change {{ pages()?.length === 1 ? '1 page' : (pages()?.length ?? 0) + ' pages' }}
+      </button>
+    </div>
+  </form>
+</dialog>

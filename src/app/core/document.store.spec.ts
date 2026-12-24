@@ -24,9 +24,9 @@ describe('DocumentStore', () => {
       .withContext('finished pages match the preview')
       .toBeTrue();
     return engine.open(bytes).pages.map((p) =>
-      engine
-        .info(p)
-        .lines.map((l) => l.text)
+      [...engine.info(p).lines]
+        .sort((a, b) => a.order - b.order)
+        .map((l) => l.text)
         .join('|'),
     );
   };
@@ -57,7 +57,7 @@ describe('DocumentStore', () => {
   it('reorders, copies, inserts and removes pages', async () => {
     store.move(1, 0);
     store.duplicate(store.pages()[0].id);
-    await store.insertPdf(await pdf('Inserted'), 1);
+    await store.open(await pdf('Inserted'), 1);
     store.addBlank(4);
     expect(await roundTrip()).toEqual(['Second page', 'Inserted', 'Second page', 'First page', '']);
     store.removePage(store.pages()[0].id);
@@ -91,5 +91,33 @@ describe('DocumentStore', () => {
     const { bytes, checks } = await engine.export(store.pages(), store.pages()[0].src);
     expect(checks[0].ok).toBeTrue();
     expect(engine.info(engine.open(bytes).pages[0]).images.length).toBe(1);
+  });
+
+  it('starts a new PDF and fills it from the one being read', async () => {
+    store.startNotes();
+    expect(store.reference()?.pages.length).toBe(2);
+    await store.addClipText('Copied from\nthe book');
+    await store.addClipText('My own note');
+    expect((await roundTrip())[0]).toBe('Copied from the book|My own note');
+  });
+  it('goes on to a new page when text does not fit', async () => {
+    await store.newDocument();
+    await store.addClipText('Many words here. '.repeat(400));
+    expect(store.pages().length).toBeGreaterThan(1);
+    store.undo();
+    expect(store.pages().length).toBe(1);
+  });
+  it('replaces the pages of the reading side without touching the open document', async () => {
+    await store.open(await pdf('Other book'), 'reference');
+    expect(engine.info(store.reference()!.pages[0]).lines[0].text).toBe('Other book');
+    expect(words(0)).toEqual(['First page']);
+    store.closeReference();
+    expect(words(0)).toEqual(['First page']);
+  });
+  it('converts only the chosen page, and can go back to colour', async () => {
+    store.setTone([store.pages()[0].id], 'mono');
+    expect(await roundTrip()).toEqual(['', 'Second page']);
+    store.setTone([store.pages()[0].id], null);
+    expect(await roundTrip()).toEqual(['First page', 'Second page']);
   });
 });

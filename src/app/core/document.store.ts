@@ -1,7 +1,8 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import type { PdfEngine } from './engine/engine';
 import { PasswordNeeded, inv, mul, placeImage, uid, type ImageItem, type LineEdit, type PageState, type TextItem } from './engine/model';
-import { download, readBytes, readImage, toJpeg } from './files';
+import type { Tone } from './engine/tone';
+import { download, readBytes, readImage, tidyText, toJpeg } from './files';
 import { History } from './history';
 import { PdfService } from './pdf.service';
 import { PrintService, type PrintSheet } from './print.service';
@@ -15,8 +16,16 @@ export interface PasswordRequest {
   file: File;
   reason: 'open' | 'owner';
   retry: boolean;
-  insertAt: number | null;
+  into: OpenInto;
 }
+export type OpenInto = 'edit' | 'reference' | 'study' | number;
+export interface Reference {
+  name: string;
+  pages: PageState[];
+}
+/** Page sizes for new documents, in points. */
+export const PAPER = { a4: [595.28, 841.89], a4wide: [841.89, 595.28], letter: [612, 792] } as const;
+const MARGIN = 50;
 
 /** The open document: its pages, what is selected, and every action the screens can take. */
 @Injectable({ providedIn: 'root' })
@@ -26,6 +35,7 @@ export class DocumentStore {
   private readonly history = new History<PageState[]>([]);
   private mainSrc = '';
   private saved: PageState[] | null = null;
+  private created = false;
 
   readonly engine = signal<PdfEngine | null>(null);
   readonly pages = this.history.value;
@@ -35,6 +45,10 @@ export class DocumentStore {
   readonly busy = signal('');
   readonly notice = signal<Notice | null>(null);
   readonly password = signal<PasswordRequest | null>(null);
+  /** A second PDF shown next to the open one, to read and take things from. */
+  readonly reference = signal<Reference | null>(null);
+  /** True while the open document is shown for reading and copying instead of editing. */
+  readonly reading = signal(false);
   readonly selection = signal<Selection | null>(null);
   readonly currentPage = signal('');
   /** Letters the original font does not contain, by page. */
@@ -47,13 +61,8 @@ export class DocumentStore {
   }
 
   // ---------- files ----------
-  async open(file: File, password = ''): Promise<boolean> {
-    return this.load(file, password, null);
-  }
-  async insertPdf(file: File, at: number, password = ''): Promise<boolean> {
-    return this.load(file, password, at);
-  }
-  private async load(file: File, password: string, insertAt: number | null): Promise<boolean> {
+  /** `into` says where the pages go: a new document, the reading side, both at once for note taking, or a position in this document. */
+  async open(file: File, into: OpenInto = 'edit', password = ''): Promise<boolean> {
     return this.run(
       'Opening your PDF',
       async () => {
@@ -63,26 +72,66 @@ export class DocumentStore {
           // Read the new file before letting go of the current one, so a bad file loses nothing.
           const { src, pages } = engine.open(bytes, password);
           this.password.set(null);
-          if (insertAt === null) {
-            engine.keepOnly(src);
-            this.mainSrc = src;
-            this.saved = null;
-            this.fileName.set(file.name);
-            this.selection.set(null);
-            this.history.reset(pages);
-            this.currentPage.set(pages[0]?.id ?? '');
+          if (typeof into === 'number') this.history.push([...this.pages().slice(0, into), ...pages, ...this.pages().slice(into)]);
+          else if (into === 'edit') {
+            this.start(file.name, src, pages, false);
             if (engine.isSigned(src)) this.say('This PDF is digitally signed. Saving a changed copy will make that signature invalid.');
           } else {
-            this.history.push([...this.pages().slice(0, insertAt), ...pages, ...this.pages().slice(insertAt)]);
+            this.reference.set({ name: file.name, pages });
+            if (into === 'study') this.create();
+            else this.release();
           }
           return true;
         } catch (e) {
           if (!(e instanceof PasswordNeeded)) throw e;
-          this.password.set({ file, reason: e.reason, retry: password !== '', insertAt });
+          this.password.set({ file, reason: e.reason, retry: password !== '', into });
           return false;
         }
       },
       false,
+    );
+  }
+  /** Starts an empty PDF with one page. */
+  async newDocument(size: keyof typeof PAPER = 'a4') {
+    await this.run(
+      'Starting a new PDF',
+      async () => {
+        await this.ready();
+        this.create(size);
+      },
+      undefined,
+    );
+  }
+  private create(size: keyof typeof PAPER = 'a4') {
+    const page = this.engine()!.blank(PAPER[size][0], PAPER[size][1]);
+    this.start('My notes.pdf', page.src, [page], true);
+  }
+  /** Moves the open document to the reading side and starts an empty one next to it. */
+  startNotes() {
+    this.reference.set({ name: this.fileName(), pages: this.pages() });
+    this.create();
+  }
+  closeReference() {
+    this.reference.set(null);
+    this.release();
+  }
+  private start(name: string, src: string, pages: PageState[], created: boolean) {
+    this.mainSrc = src;
+    this.saved = null;
+    this.created = created;
+    this.reading.set(false);
+    this.fileName.set(name);
+    this.selection.set(null);
+    this.history.reset(pages);
+    this.currentPage.set(pages[0]?.id ?? '');
+    this.release();
+  }
+  /** Frees files that neither side uses. Undo steps may still need pages of the open document, so those are kept too. */
+  private release() {
+    const pages = [...this.history.all(), this.reference()?.pages ?? []].flat();
+    this.engine()!.keepOnly(
+      new Set([this.mainSrc, ...pages.map((p) => p.src)]),
+      new Set(pages.flatMap((p) => p.images.map((i) => i.assetId))),
     );
   }
   async save(): Promise<void> {
@@ -91,7 +140,7 @@ export class DocumentStore {
       async () => {
         const pages = this.pages(),
           { bytes, checks } = await this.engine()!.export(pages, this.mainSrc);
-        download(bytes, this.fileName().replace(/\.pdf$/i, '') + '-edited.pdf');
+        download(bytes, `${this.fileName().replace(/\.pdf$/i, '') || 'document'}${this.created ? '' : '-edited'}.pdf`);
         this.saved = pages;
         const off = checks.filter((c) => !c.ok).map((c) => c.page + 1);
         if (off.length)
@@ -190,6 +239,7 @@ export class DocumentStore {
       id: uid(),
       m: mul([1, 0, 0, -1, x ?? w * 0.3, y ?? h * 0.4], inv(toView)),
       text: 'New text',
+      wrap: Math.max(120, w - (x ?? w * 0.3) - MARGIN),
       family: 'sans',
       bold: false,
       italic: false,
@@ -242,6 +292,101 @@ export class DocumentStore {
             : { removedImages: [...p.removedImages, s.id as number] },
       );
     this.select(null);
+  }
+
+  // ---------- taking things from a PDF ----------
+  /** Adds text below whatever is already on the current page, going on to new pages as needed. */
+  async addClipText(raw: string) {
+    let left = tidyText(raw);
+    if (!left) return;
+    if (/[\u0590-\u109f\u1780-\u17ff\u3040-\ud7ff]/.test(left)) {
+      this.say('Text in this script can’t be added as text yet. Use Capture area to add it as a picture.', 'error');
+      return;
+    }
+    await this.place(async (engine, page, room, top) => {
+      const { w, toView } = engine.info(page),
+        size = 12,
+        step = size * 1.2;
+      const item = (t: string): TextItem => ({
+        id: uid(),
+        m: mul([1, 0, 0, -1, MARGIN, top + size], inv(toView)),
+        text: t,
+        wrap: w - 2 * MARGIN,
+        family: 'sans',
+        bold: false,
+        italic: false,
+        size,
+        color: [20, 20, 20],
+      });
+      const rows = await engine.rowsOf(page, item(left)),
+        fits = Math.floor(room / step),
+        all = rows.length <= fits;
+      if (fits < Math.min(rows.length, 2)) return null;
+      const now = item(all ? left : rows.slice(0, fits).join('\n'));
+      left = rows.slice(fits).join('\n');
+      return { page: { ...page, texts: [...page.texts, now] }, select: { kind: 'text', page: page.id, id: now.id }, more: !all };
+    });
+  }
+  /** Adds a picture below whatever is already on the current page. `w` and `h` are its natural size in points. */
+  async addClipImage(image: Blob, w?: number, h?: number) {
+    const asset = await readImage(new File([image], 'Picture', { type: image.type }));
+    this.engine()!.assets.set(asset.id, asset);
+    await this.place(async (engine, page, room, top) => {
+      const { w: pw, h: ph, toView } = engine.info(page),
+        iw = w ?? asset.w * 0.75,
+        ih = h ?? asset.h * 0.75;
+      const k = Math.min(1, (pw - 2 * MARGIN) / iw, (ph - 2 * MARGIN) / ih);
+      if (ih * k > room) return null;
+      const item: ImageItem = { id: uid(), assetId: asset.id, m: placeImage(toView, MARGIN, top, iw * k, ih * k) };
+      return { page: { ...page, images: [...page.images, item] }, select: { kind: 'image', page: page.id, id: item.id }, more: false };
+    });
+  }
+  /** Finds free space, starting on the current page. `put` returns null when what it has does not fit. */
+  private async place(
+    put: (
+      e: PdfEngine,
+      page: PageState,
+      room: number,
+      top: number,
+    ) => Promise<{ page: PageState; select: Selection; more: boolean } | null>,
+  ) {
+    await this.run(
+      'Adding it to your PDF',
+      async () => {
+        const engine = this.engine()!,
+          pages = [...this.pages()];
+        let i = Math.max(
+            0,
+            pages.findIndex((p) => p.id === this.currentPage()),
+          ),
+          fresh = false;
+        for (;;) {
+          const { w, h } = engine.size(pages[i]),
+            below = await engine.contentBottom(pages[i]),
+            top = Math.max(MARGIN, below + 14);
+          const done = await put(engine, pages[i], h - MARGIN - top, top);
+          if (done) pages[i] = done.page;
+          if (done && !done.more) {
+            this.history.push(pages);
+            this.currentPage.set(done.page.id);
+            this.select(done.select);
+            return;
+          }
+          if (!done && fresh) throw new Error('This doesn’t fit on a page.');
+          const next = engine.blank(w, h);
+          pages.splice(++i, 0, next);
+          fresh = true;
+        }
+      },
+      undefined,
+    );
+  }
+
+  /** Converts pages to black and white, or back to colour when `tone` is null. */
+  setTone(ids: string[], tone: Tone | null) {
+    const pick = new Set(ids);
+    this.selection.set(null);
+    this.history.push(this.pages().map((p) => (pick.has(p.id) ? { ...p, tone: tone ?? undefined } : p)));
   }
 
   // ---------- pages ----------
