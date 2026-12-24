@@ -24,8 +24,21 @@
   cursor: text;
 }
 .layer ::selection {
-  background: #ffd60099;
+  background: transparent;
   color: transparent;
+}
+.marks {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: multiply;
+}
+.marks i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  border-radius: 2px;
+  background: #b5dcff;
 }
 .catch {
   position: absolute;
@@ -36,5 +49,5 @@
 .catch i {
   position: absolute;
   border: 2px solid var(--action);
-  background: #2340e01f;
+  background: #1267d61f;
 }

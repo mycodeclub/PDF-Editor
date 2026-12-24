@@ -1,7 +1,15 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, input, output, signal, viewChildren } from '@angular/core';
 import { DocumentStore } from '../../core/document.store';
-import { at, mul, type Matrix, type PageState } from '../../core/engine/model';
+import type { PageState } from '../../core/engine/model';
 import { PdfCanvas } from '../../shared/pdf-canvas';
+import { whenNear } from '../../shared/when-near';
+import { caretAt, textRows, wordAt, type Row } from './text-rows';
+
+/** A position in the text: a text node and an offset, ready for the browser's selection. */
+export interface TextPoint {
+  node: Node;
+  offset: number;
+}
 
 export interface Captured {
   page: PageState;
@@ -17,9 +25,14 @@ export interface Captured {
   imports: [PdfCanvas],
   template: `
     <app-pdf-canvas [page]="page()" [width]="width()" />
+    <div class="marks" aria-hidden="true">
+      @for (m of marks(); track $index) {
+        <i [style.transform]="m.css" [style.width.px]="m.w" [style.height.px]="m.h"></i>
+      }
+    </div>
     <div class="layer">
-      @for (r of rows(); track $index) {
-        <div [style.transform]="r.css" [style.fontSize.px]="r.size">{{ r.text }}</div>
+      @for (r of rows(); track $index; let i = $index) {
+        <div #row [style.transform]="css(r, true)" [style.fontSize.px]="r.h / 1.2">{{ r.text + newline }}</div>
       }
     </div>
     @if (capturing()) {
@@ -45,32 +58,66 @@ export class PageReader {
   protected readonly box = signal<{ x: number; y: number; w: number; h: number } | null>(null);
   private from = { x: 0, y: 0 };
 
-  /** Invisible text laid exactly over the drawn text, in the file's reading order, so the browser's own selection works. */
-  protected readonly rows = computed(() => {
-    const p = this.page(),
-      k = this.scale(),
-      { lines, toView } = this.store.engine()!.info(p);
-    const css = (m: Matrix, stretch: number) => {
-      const v = mul([(m[0] * stretch) / k, (m[1] * stretch) / k, m[2] / k, m[3] / k, m[4], m[5]], toView).map((n) => n * k);
-      return `matrix(${v.map((n) => n.toFixed(4)).join(',')})`;
-    };
-    const old = [...lines]
-      .sort((a, b) => a.order - b.order)
-      .map((l) => {
-        const text = p.lines[l.id]?.text ?? l.text,
-          size = (l.h / 1.2) * k,
-          b = l.box,
-          [x, y] = at(b, 0, l.h);
-        return { text, size, css: css([b[0], b[1], -b[2], -b[3], x, y], (l.w * k) / (long(text, size) || 1)) };
-      });
-    const added = p.texts.map((t) => ({
-      text: t.text,
-      size: t.size * k,
-      css: css([t.m[0], t.m[1], -t.m[2], -t.m[3], ...at(t.m, 0, t.size)], 1),
-    }));
-    // The line break is what keeps the last word of one row apart from the first word of the next when copied.
-    return [...old, ...added].filter((r) => r.text).map((r) => ({ ...r, text: `${r.text}\n` }));
-  });
+  /** Invisible text over the drawn text, in the file's reading order, so copying and screen readers work as usual. */
+  protected readonly rows = computed<Row[]>(() =>
+    this.near() ? textRows(this.page(), this.store.engine()!.info(this.page()), this.scale()) : [],
+  );
+  /** The visible highlight. Drawn from the PDF's letter positions, because the invisible text only roughly matches them. */
+  protected readonly marks = signal<{ css: string; w: number; h: number }[]>([]);
+  protected readonly newline = '\n'; // keeps the last word of one row apart from the first word of the next when copied
+  private readonly near = whenNear();
+  private readonly nodes = viewChildren<ElementRef<HTMLElement>>('row');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  protected css(r: Row, stretch: boolean, from = 0) {
+    const k = stretch ? r.w / (long(r.text, r.h / 1.2) || 1) : 1;
+    return `matrix(${[r.ux * k, r.uy * k, -r.uy, r.ux, r.x + r.ux * from, r.y + r.uy * from].map((n) => n.toFixed(4)).join(',')})`;
+  }
+
+  /** How far a height on screen is from this page. */
+  distance(y: number): number {
+    if (!this.rows().length) return Infinity;
+    const b = this.host.getBoundingClientRect();
+    return Math.max(0, b.top - y, y - b.bottom);
+  }
+  /** The text position nearest to a point on screen, or the word or row there. */
+  pointAt(x: number, y: number, start: Node | null = null): TextPoint | null {
+    const box = this.host.getBoundingClientRect(),
+      rows = this.rows(),
+      from = this.nodes().findIndex((n) => n.nativeElement.firstChild === start);
+    const c = caretAt(rows, x - box.left, y - box.top, rows[from] ?? null);
+    return c && this.point(c.row, c.offset);
+  }
+  unitAt(x: number, y: number, unit: 'word' | 'row'): [TextPoint, TextPoint] | null {
+    const box = this.host.getBoundingClientRect(),
+      c = caretAt(this.rows(), x - box.left, y - box.top);
+    if (!c) return null;
+    const { text } = this.rows()[c.row],
+      [a, b] = unit === 'word' ? wordAt(text, c.offset) : [0, text.length];
+    return [this.point(c.row, a), this.point(c.row, b)];
+  }
+  private point(row: number, offset: number): TextPoint {
+    return { node: this.nodes()[row].nativeElement.firstChild!, offset };
+  }
+
+  /** Redraws the highlight for the part of the selection on this page. */
+  mark(range: Range | null) {
+    if (!range?.intersectsNode(this.host)) {
+      if (this.marks().length) this.marks.set([]);
+      return;
+    }
+    const rows = this.rows(),
+      out: { css: string; w: number; h: number }[] = [];
+    this.nodes().forEach(({ nativeElement: el }, i) => {
+      if (!rows[i] || !range.intersectsNode(el)) return;
+      const r = rows[i],
+        end = r.text.length;
+      const a = r.edges[el.contains(range.startContainer) ? Math.min(range.startOffset, end) : 0],
+        b = r.edges[el.contains(range.endContainer) ? Math.min(range.endOffset, end) : end];
+      if (b > a) out.push({ css: this.css(r, false, a), w: b - a, h: r.h });
+    });
+    this.marks.set(out);
+  }
 
   protected down(e: PointerEvent) {
     if (e.button !== 0) return;

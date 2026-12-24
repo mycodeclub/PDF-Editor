@@ -56,7 +56,7 @@ header {
   display: flex;
   padding: 3px;
   border-radius: 10px;
-  background: #e9ebf1;
+  background: #e3eff9;
 }
 .mode button,
 .sides button {
@@ -130,7 +130,7 @@ main {
   min-width: 0;
 }
 main.dropping {
-  outline: 3px dashed var(--mark);
+  outline: 3px dashed var(--action);
   outline-offset: -12px;
 }
 .start {

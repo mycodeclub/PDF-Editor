@@ -32,20 +32,20 @@
 }
 @media (hover: hover) {
   .handle:hover {
-    background: #d9381e14;
-    box-shadow: 0 0 0 1px #d9381e80;
+    background: #1267d612;
+    box-shadow: 0 0 0 1px #1267d666;
   }
   .handle.photo:hover {
     background: none;
   }
 }
 .handle.edited {
-  box-shadow: 0 -1.5px 0 #d9381e;
+  box-shadow: 0 -1.5px 0 #1267d6;
 }
 .handle.on,
 .handle:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--mark);
+  box-shadow: 0 0 0 2px var(--action);
 }
 /* The page's y axis points up, so the box's "top" is the lower edge on screen. */
 .grip {
@@ -56,7 +56,7 @@
   height: 18px;
   border: 2px solid #fff;
   border-radius: 50%;
-  background: var(--mark);
+  background: var(--action);
   cursor: nwse-resize;
   touch-action: none;
 }

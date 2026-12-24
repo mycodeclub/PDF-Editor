@@ -9,12 +9,15 @@
     <button type="button" class="tool" (click)="zoomBy(1.25)" aria-label="Zoom in"><app-icon name="plus" /></button>
   </div>
 </div>
-<div class="list" #list>
+<!-- The keyboard route is the browser's own: select with Shift and the arrow keys, copy with Ctrl+C. -->
+<div class="list" #list [class.dragging]="dragging()" (mousedown)="press($event)">
   @for (p of pages(); track p.id) {
     <app-page-reader [page]="p" [width]="widths().get(p.id)!" [capturing]="capturing()" (captured)="capture($event)" />
   }
 </div>
-@if (clip() || text()) {
+@if (dragging()) {
+  <!-- Nothing may cover the text while it is being selected. -->
+} @else if (clip() || text()) {
   <!-- Keeps the text selected while a button is pressed. -->
   <div class="act" (pointerdown)="$event.preventDefault()">
     @if (clip(); as c) {

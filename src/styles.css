@@ -1,12 +1,12 @@
 :root {
-  --ink: #17191f;
-  --action: #2340e0;
-  --soft: #565c69;
+  --ink: #14263a;
+  --action: #1267d6;
+  --soft: #51647a;
   --mark: #d0321a;
-  --desk: #e6e9ee;
-  --panel: #f3f5f8;
-  --line: #d9dee6;
-  --line-strong: #b9c1ce;
+  --desk: #e6eff7;
+  --panel: #f4f9fd;
+  --line: #d5e2ee;
+  --line-strong: #b2c5d8;
   color-scheme: light;
 }
 *,
@@ -52,7 +52,7 @@ body {
   color: #fff;
 }
 .btn.primary:hover {
-  background: #1a31b4;
+  background: #0d52ad;
 }
 .btn.small {
   font-size: 15px;
@@ -81,7 +81,7 @@ body {
   cursor: pointer;
 }
 .tool:hover {
-  background: #e9edf3;
+  background: #e3eff9;
 }
 .tool[aria-pressed='true'] {
   background: var(--ink);

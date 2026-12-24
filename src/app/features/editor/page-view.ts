@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, resource } from '@angular/core';
 import { DocumentStore, type Selection } from '../../core/document.store';
 import { at, inv, mul, type Line, type Matrix, type PageState, type TextItem } from '../../core/engine/model';
+import { whenNear } from '../../shared/when-near';
 import { PdfCanvas } from '../../shared/pdf-canvas';
 
 interface Handle {
@@ -48,7 +49,9 @@ export class PageView {
   });
   private drag: { x: number; y: number; m: Matrix; size: number; wrap?: number; mode: 'move' | 'resize'; h: Handle } | null = null;
 
+  private readonly near = whenNear();
   protected readonly handles = computed<Handle[]>(() => {
+    if (!this.near()) return [];
     const p = this.page(),
       { lines, images, toView } = this.info(),
       k = this.scale();

@@ -1,9 +1,22 @@
-import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  afterRenderEffect,
+  computed,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+  viewChildren,
+} from '@angular/core';
 import { DocumentStore } from '../../core/document.store';
 import type { PageState } from '../../core/engine/model';
 import { toPng } from '../../core/files';
 import { Icon } from '../../shared/icon';
-import { PageReader, type Captured } from './page-reader';
+import { PageReader, type Captured, type TextPoint } from './page-reader';
 
 interface Clip {
   image: Blob;
@@ -18,7 +31,11 @@ interface Clip {
   imports: [PageReader, Icon],
   templateUrl: './reader.html',
   styleUrl: './reader.css',
-  host: { '(document:selectionchange)': 'selected()' },
+  host: {
+    '(document:selectionchange)': 'selected()',
+    '(document:mousemove)': 'drag($event)',
+    '(document:mouseup)': 'release()',
+  },
 })
 export class Reader {
   readonly pages = input.required<PageState[]>();
@@ -42,6 +59,11 @@ export class Reader {
   constructor() {
     const destroy = inject(DestroyRef);
     destroy.onDestroy(() => this.drop());
+    // Letters move when the zoom or the space changes, so the highlight has to follow.
+    afterRenderEffect(() => {
+      this.widths();
+      untracked(() => this.selected());
+    });
     afterNextRender(() => {
       const el = this.list().nativeElement,
         watch = new ResizeObserver(() => this.room.set(el.clientWidth - (el.clientWidth < 700 ? 24 : 80)));
@@ -59,12 +81,93 @@ export class Reader {
     getSelection()?.removeAllRanges();
   }
 
-  /** Follows the browser's own text selection, as long as it lies inside this reader. */
+  // ---------- selecting text ----------
+  /** Follows the browser's selection, however it was made: by dragging here, by touch, or with the keyboard. */
   protected selected() {
     const s = getSelection(),
-      inside = !!s && !s.isCollapsed && this.list().nativeElement.contains(s.anchorNode);
-    this.text.set(inside ? s.toString() : '');
+      inside = !!s && !s.isCollapsed && this.list().nativeElement.contains(s.anchorNode),
+      range = inside ? s.getRangeAt(0) : null;
+    for (const v of this.views()) v.mark(range);
+    if (!this.dragging()) this.text.set(inside ? s.toString() : '');
   }
+
+  /**
+   * Browsers pick the text under the pointer, which makes the selection leap in the gaps between rows.
+   * With a mouse, the nearest letter is worked out here instead. Touch keeps the phone's own handles.
+   */
+  protected press(e: MouseEvent) {
+    if (this.capturing() || e.button !== 0) return;
+    const el = this.list().nativeElement;
+    if (e.clientX - el.getBoundingClientRect().left > el.clientWidth) return; // the scroll bar
+    const view = this.viewAt(e.clientY),
+      s = getSelection();
+    if (!view || !s) return;
+    e.preventDefault();
+    if (e.detail > 1) {
+      const unit = view.unitAt(e.clientX, e.clientY, e.detail === 2 ? 'word' : 'row');
+      if (unit) s.setBaseAndExtent(unit[0].node, unit[0].offset, unit[1].node, unit[1].offset);
+      return;
+    }
+    const at = view.pointAt(e.clientX, e.clientY);
+    if (!at) return;
+    if (e.shiftKey && s.anchorNode && el.contains(s.anchorNode)) this.from = { node: s.anchorNode, offset: s.anchorOffset };
+    else {
+      this.from = at;
+      s.removeAllRanges();
+    }
+    this.to = { x: e.clientX, y: e.clientY };
+    this.began = this.to;
+    if (e.shiftKey) this.extend();
+  }
+  protected drag(e: MouseEvent) {
+    if (!this.from) return;
+    this.to = { x: e.clientX, y: e.clientY };
+    if (this.dragging()) return;
+    if (Math.hypot(this.to.x - this.began.x, this.to.y - this.began.y) < 3) return;
+    this.dragging.set(true);
+    const step = () => {
+      if (!this.from) return;
+      const el = this.list().nativeElement,
+        box = el.getBoundingClientRect(),
+        over = Math.min(0, this.to.y - box.top - 40) + Math.max(0, this.to.y - box.bottom + 40);
+      if (over) el.scrollTop += Math.max(-24, Math.min(24, over * 0.35)); // keep going past the edge
+      this.extend();
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  protected release() {
+    if (!this.from) return;
+    if (this.dragging()) this.extend();
+    this.from = null;
+    this.dragging.set(false);
+    this.selected();
+  }
+  private extend() {
+    const at = this.viewAt(this.to.y)?.pointAt(this.to.x, this.to.y, this.from!.node),
+      s = getSelection()!;
+    if (!at || (s.focusNode === at.node && s.focusOffset === at.offset && !s.isCollapsed)) return;
+    s.setBaseAndExtent(this.from!.node, this.from!.offset, at.node, at.offset);
+  }
+  /** The page at a height on screen, or the closest one with text. */
+  private viewAt(y: number): PageReader | null {
+    let best: PageReader | null = null,
+      least = Infinity;
+    for (const v of this.views()) {
+      const gap = v.distance(y);
+      if (gap < least) {
+        least = gap;
+        best = v;
+      }
+    }
+    return best;
+  }
+  private readonly views = viewChildren(PageReader);
+  protected readonly dragging = signal(false);
+  private from: TextPoint | null = null;
+  private to = { x: 0, y: 0 };
+  private began = { x: 0, y: 0 };
+
   protected async capture(c: Captured) {
     const engine = this.store.engine()!,
       scale = Math.min(300 / 72, 4000 / Math.max(c.page ? engine.size(c.page).w : 1, engine.size(c.page).h));
