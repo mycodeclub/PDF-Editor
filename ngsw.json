@@ -1,0 +1,127 @@
+{
+  "configVersion": 1,
+  "timestamp": 1798088456245,
+  "index": "/PDF-Editor/index.html",
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "updateMode": "prefetch",
+      "cacheQueryOptions": {
+        "ignoreVary": true
+      },
+      "urls": [
+        "/PDF-Editor/chunk--bs9c1NS.js",
+        "/PDF-Editor/chunk-BWZq9J-h.js",
+        "/PDF-Editor/chunk-Ba_mN8pK.js",
+        "/PDF-Editor/chunk-DdYfaDy8.js",
+        "/PDF-Editor/chunk-RFj9gOzS.js",
+        "/PDF-Editor/chunk-Tjizp3rj.js",
+        "/PDF-Editor/favicon.svg",
+        "/PDF-Editor/fonts/LICENSE.txt",
+        "/PDF-Editor/fonts/LiberationMono-Bold.ttf",
+        "/PDF-Editor/fonts/LiberationMono-BoldItalic.ttf",
+        "/PDF-Editor/fonts/LiberationMono-Italic.ttf",
+        "/PDF-Editor/fonts/LiberationMono-Regular.ttf",
+        "/PDF-Editor/fonts/LiberationSans-Bold.ttf",
+        "/PDF-Editor/fonts/LiberationSans-BoldItalic.ttf",
+        "/PDF-Editor/fonts/LiberationSans-Italic.ttf",
+        "/PDF-Editor/fonts/LiberationSans-Regular.ttf",
+        "/PDF-Editor/fonts/LiberationSerif-Bold.ttf",
+        "/PDF-Editor/fonts/LiberationSerif-BoldItalic.ttf",
+        "/PDF-Editor/fonts/LiberationSerif-Italic.ttf",
+        "/PDF-Editor/fonts/LiberationSerif-Regular.ttf",
+        "/PDF-Editor/index.html",
+        "/PDF-Editor/main-3HLAOWKW.js",
+        "/PDF-Editor/manifest.webmanifest",
+        "/PDF-Editor/media/schibsted-grotesk-latin-ext-wght-normal-BGULE5YG.woff2",
+        "/PDF-Editor/media/schibsted-grotesk-latin-wght-normal-3LQMT5AL.woff2",
+        "/PDF-Editor/pdfium.wasm",
+        "/PDF-Editor/styles-MXRJPGVZ.css"
+      ],
+      "patterns": []
+    },
+    {
+      "name": "extras",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "cacheQueryOptions": {
+        "ignoreVary": true
+      },
+      "urls": [
+        "/PDF-Editor/icons/icon-192.png",
+        "/PDF-Editor/icons/icon-512.png",
+        "/PDF-Editor/notes.pdf",
+        "/PDF-Editor/sample.pdf",
+        "/PDF-Editor/shots/notes.webp",
+        "/PDF-Editor/shots/phone.webp",
+        "/PDF-Editor/shots/print-clear.webp",
+        "/PDF-Editor/shots/print-gray.webp",
+        "/PDF-Editor/shots/step-capture.webp",
+        "/PDF-Editor/shots/step-notes.webp",
+        "/PDF-Editor/shots/step-text.webp"
+      ],
+      "patterns": []
+    }
+  ],
+  "dataGroups": [],
+  "hashTable": {
+    "/PDF-Editor/chunk--bs9c1NS.js": "1081a0659bb9b402e98c9552114010948070ac58",
+    "/PDF-Editor/chunk-BWZq9J-h.js": "9d3a708fa40046a28aaa7be5011b9266ccdf08e0",
+    "/PDF-Editor/chunk-Ba_mN8pK.js": "2ac08b539e32e8bb56722c7bfb45a9cbe8e93641",
+    "/PDF-Editor/chunk-DdYfaDy8.js": "63401e155224a5f690a8a8385702eedf0981c512",
+    "/PDF-Editor/chunk-RFj9gOzS.js": "4d72e0362d8bad5705d531814897a359bfa5d37c",
+    "/PDF-Editor/chunk-Tjizp3rj.js": "4ffe0d23a64e0f877f3e08a5c53dfc7126e6ea7e",
+    "/PDF-Editor/favicon.svg": "c72e1a362a9298985b2c624c50d3b401cc4206fb",
+    "/PDF-Editor/fonts/LICENSE.txt": "d1d7b433d308f2f3b6a1372afc5392380f8c4505",
+    "/PDF-Editor/fonts/LiberationMono-Bold.ttf": "7c3781fbbd05d1974d29ec186dfeacf84f0330ec",
+    "/PDF-Editor/fonts/LiberationMono-BoldItalic.ttf": "0355d7e979b2b8231c3c267043d1a15ec314b182",
+    "/PDF-Editor/fonts/LiberationMono-Italic.ttf": "0c8b9c54690765b858deaf6cff2a6390de610668",
+    "/PDF-Editor/fonts/LiberationMono-Regular.ttf": "208ed695b88149e7570ceb54793bbc1bd90a0e67",
+    "/PDF-Editor/fonts/LiberationSans-Bold.ttf": "9cbcd7b0452d8ed404aae6cd410f9f354132a8aa",
+    "/PDF-Editor/fonts/LiberationSans-BoldItalic.ttf": "0c9206f2e73aea53186f77f7ca2212e2539536cc",
+    "/PDF-Editor/fonts/LiberationSans-Italic.ttf": "ddd977bf4abfb5d531bea9ac1f1d9b0b44fff53e",
+    "/PDF-Editor/fonts/LiberationSans-Regular.ttf": "e618c9422111c121a32d82edc4ffe9564d5f2435",
+    "/PDF-Editor/fonts/LiberationSerif-Bold.ttf": "2f9d7bc3d90dfa7f1dcff95abd9d111824b9199d",
+    "/PDF-Editor/fonts/LiberationSerif-BoldItalic.ttf": "645995e9876738e6180c4ccaadd4308a81516792",
+    "/PDF-Editor/fonts/LiberationSerif-Italic.ttf": "53f61559fc4ffdfafed7f51bf1ad950ca592b947",
+    "/PDF-Editor/fonts/LiberationSerif-Regular.ttf": "e0c341a069992b531d35cfe97b90f10ee43a06ab",
+    "/PDF-Editor/icons/icon-192.png": "184931b85a430374e9ad8effb8f86373384a91a9",
+    "/PDF-Editor/icons/icon-512.png": "8c742875ac6cc8cf27a00afa50af6e1afd8f0e29",
+    "/PDF-Editor/index.html": "660c45ac3ee6464923dc200aa08902f077c36b93",
+    "/PDF-Editor/main-3HLAOWKW.js": "87cef1076727a751afb82172f2e7f46f27bbda5f",
+    "/PDF-Editor/manifest.webmanifest": "0027059805588a8b5ed44b5c8ae70c0075a992be",
+    "/PDF-Editor/media/schibsted-grotesk-latin-ext-wght-normal-BGULE5YG.woff2": "0b64856909e094f7e0262524091d2a474264d7bb",
+    "/PDF-Editor/media/schibsted-grotesk-latin-wght-normal-3LQMT5AL.woff2": "abd60509d5b00df5afe31fbad50c0ecb2d5acc44",
+    "/PDF-Editor/notes.pdf": "25de9b4ffdf7ed32e9964126a35672b3432d9bd3",
+    "/PDF-Editor/pdfium.wasm": "dbc0c7aa9d5ab4cd72cfe79423f2297d3376960d",
+    "/PDF-Editor/sample.pdf": "3dc8c6ca0ff9ed439a1f5d7da9cba27d33531a0c",
+    "/PDF-Editor/shots/notes.webp": "56ec67fa78afd361189da4ad2cea061537baad7f",
+    "/PDF-Editor/shots/phone.webp": "5568d302f84b6928bbe77dee0b65af45b279310c",
+    "/PDF-Editor/shots/print-clear.webp": "c292c32d41065471c34393ce5632f4276da79c12",
+    "/PDF-Editor/shots/print-gray.webp": "4f3fd2383dc79b9431e1e61b4d422876c60a23a0",
+    "/PDF-Editor/shots/step-capture.webp": "c92c8469bfd4235e508af4a923bf3162f7623512",
+    "/PDF-Editor/shots/step-notes.webp": "981b77954f6e06b6bcb017565973ae54353f6a6c",
+    "/PDF-Editor/shots/step-text.webp": "12bcbf761e1ad35eb5aa3a4468cfa171ae495194",
+    "/PDF-Editor/styles-MXRJPGVZ.css": "afe206aa221192b2bcbe73cec4313de08da031a3"
+  },
+  "navigationUrls": [
+    {
+      "positive": true,
+      "regex": "^\\/.*$"
+    },
+    {
+      "positive": false,
+      "regex": "^\\/(?:.+\\/)?[^/]*\\.[^/]*$"
+    },
+    {
+      "positive": false,
+      "regex": "^\\/(?:.+\\/)?[^/]*__[^/]*$"
+    },
+    {
+      "positive": false,
+      "regex": "^\\/(?:.+\\/)?[^/]*__[^/]*\\/.*$"
+    }
+  ],
+  "navigationRequestStrategy": "performance"
+}
